@@ -1,0 +1,45 @@
+diff --git a/tools/server/server-context.cpp b/tools/server/server-context.cpp
+index 89b2f1d..127e2c1 100644
+--- a/tools/server/server-context.cpp
++++ b/tools/server/server-context.cpp
+@@ -3082,22 +3082,33 @@ private:
+                         SLT_TRC(slot, "new prompt, n_ctx_slot = %d, n_keep = %d, task.n_tokens = %d\n",
+                                 slot.n_ctx, slot.task->params.n_keep, slot.task->n_tokens());
+ 
+-                        // end of the prompt on one line, where the last request sits (read by scripts\cache-report.ps1)
++                        // start of the last user message and end of the prompt, one line each (read by
++                        // scripts\cache-report.ps1): the request is at one end or the other of that message
+                         {
+-                            const int n_tail = slot.task->n_tokens();
+-                            std::string tail;
+-                            for (int i = std::max(0, n_tail - 128); i < n_tail; i++) {
++                            const int n_all = slot.task->n_tokens();
++                            const int i0    = std::max(0, n_all - 8192);
++                            std::string text;
++                            size_t tail_pos = 0;
++                            for (int i = i0; i < n_all; i++) {
++                                if (i == std::max(i0, n_all - 128)) {
++                                    tail_pos = text.size();
++                                }
+                                 const llama_token t = slot.task->tokens[i];
+                                 if (t != LLAMA_TOKEN_NULL) {
+-                                    tail += common_token_to_piece(ctx_tgt, t);
++                                    text += common_token_to_piece(ctx_tgt, t);
+                                 }
+                             }
+-                            for (char & c : tail) {
++                            for (char & c : text) {
+                                 if (c == '\n' || c == '\r') {
+                                     c = ' ';
+                                 }
+                             }
+-                            SLT_TRC(slot, "prompt tail: %s\n", tail.c_str());
++                            const std::string user_tag = "<|im_start|>user";
++                            const size_t u = text.rfind(user_tag);
++                            if (u != std::string::npos) {
++                                SLT_TRC(slot, "prompt request: %s\n", text.substr(u + user_tag.size(), 300).c_str());
++                            }
++                            SLT_TRC(slot, "prompt tail: %s\n", text.substr(tail_pos).c_str());
+                         }
+ 
+                         // print prompt tokens (for debugging)

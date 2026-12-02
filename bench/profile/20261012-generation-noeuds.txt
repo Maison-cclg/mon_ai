@@ -1,0 +1,35 @@
+ggml_cuda_init: found 1 ROCm devices (Total VRAM: 16304 MiB):
+  Device 0: AMD Radeon RX 9060 XT, gfx1200 (0x1200), VMM: no, Wave Size: 32, VRAM: 16304 MiB
+prof: total_ms=11209.1
+prof: MUL_MAT/ptq1_0/single                        calls=   46569 total_ms=    5049.8 avg_us=    108.4 share= 45.1%
+prof: MUL/f32/single                               calls=   33282 total_ms=    1240.4 avg_us=     37.3 share= 11.1%
+prof: RMS_NORM/f32/single                          calls=   16641 total_ms=     677.1 avg_us=     40.7 share=  6.0%
+prof: MUL_MAT/bf16/single                          calls=   12384 total_ms=     539.0 avg_us=     43.5 share=  4.8%
+prof: RMS_NORM/f32/batch                           calls=   10320 total_ms=     405.9 avg_us=     39.3 share=  3.6%
+prof: GATED_DELTA_NET/f32/batch                    calls=    6192 total_ms=     383.4 avg_us=     61.9 share=  3.4%
+prof: SSM_CONV/f32/single                          calls=    6192 total_ms=     295.2 avg_us=     47.7 share=  2.6%
+prof: GET_ROWS/f32/single                          calls=   25026 total_ms=     288.8 avg_us=     11.5 share=  2.6%
+prof: CONCAT/f32/batch                             calls=    6192 total_ms=     257.8 avg_us=     41.6 share=  2.3%
+prof: CPY/f32/single                               calls=   18576 total_ms=     248.2 avg_us=     13.4 share=  2.2%
+prof: ADD/f32/single                               calls=    6321 total_ms=     247.9 avg_us=     39.2 share=  2.2%
+prof: L2_NORM/f32/batch                            calls=    6192 total_ms=     236.7 avg_us=     38.2 share=  2.1%
+prof: CONT/f32/batch                               calls=    6192 total_ms=     231.7 avg_us=     37.4 share=  2.1%
+prof: GLU/f32/batch                                calls=    6192 total_ms=     229.3 avg_us=     37.0 share=  2.0%
+prof: ROPE/f32/batch                               calls=    4128 total_ms=     177.2 avg_us=     42.9 share=  1.6%
+prof: FLASH_ATTN_EXT/f32/batch                     calls=    2064 total_ms=     155.6 avg_us=     75.4 share=  1.4%
+prof: SET_ROWS/f32/batch                           calls=    4128 total_ms=     155.0 avg_us=     37.5 share=  1.4%
+prof: GLU/f32/single                               calls=    3096 total_ms=     119.2 avg_us=     38.5 share=  1.1%
+prof: CONT/f32/single                              calls=    2064 total_ms=      89.0 avg_us=     43.1 share=  0.8%
+prof: UNARY/f32/single                             calls=    2064 total_ms=      78.7 avg_us=     38.1 share=  0.7%
+prof: RESHAPE/f32/single                           calls=   78690 total_ms=      31.4 avg_us=      0.4 share=  0.3%
+prof: VIEW/f32/batch                               calls=   43344 total_ms=      14.1 avg_us=      0.3 share=  0.1%
+prof: RESHAPE/f32/batch                            calls=   41280 total_ms=      13.9 avg_us=      0.3 share=  0.1%
+prof: SCALE/f32/single                             calls=   12384 total_ms=      13.2 avg_us=      1.1 share=  0.1%
+prof: MUL_MAT/f32/batch                            calls=     129 total_ms=      11.8 avg_us=     91.4 share=  0.1%
+prof: VIEW/f32/single                              calls=   35088 total_ms=      10.6 avg_us=      0.3 share=  0.1%
+prof: PERMUTE/f32/batch                            calls=    6192 total_ms=       2.2 avg_us=      0.4 share=  0.0%
+prof: TRANSPOSE/f32/batch                          calls=    6192 total_ms=       2.2 avg_us=      0.3 share=  0.0%
+prof: VIEW/f16/batch                               calls=    4128 total_ms=       1.6 avg_us=      0.4 share=  0.0%
+prof: PERMUTE/f16/batch                            calls=    4128 total_ms=       1.4 avg_us=      0.3 share=  0.0%
+prof: PERMUTE/f32/single                           calls=    2064 total_ms=       0.9 avg_us=      0.4 share=  0.0%
+prof: VIEW/i32/single                              calls=     258 total_ms=       0.1 avg_us=      0.4 share=  0.0%

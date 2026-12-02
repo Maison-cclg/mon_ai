@@ -1,0 +1,16 @@
+vendor/
+build/
+.claude/settings.local.json
+# Secrets locaux — ne jamais commiter
+api_key*.txt
+*.key
+
+# Sorties de bench, profil et spec : regenerees a chaque passage
+bench/**/logs/
+bench/**/logs-*/
+bench/profile/*.csv
+bench/profile/*.log
+bench/spec/**/*-reponses/
+
+# Logs applicatifs
+logs/

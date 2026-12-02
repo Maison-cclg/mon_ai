@@ -1,0 +1,42 @@
+diff --git a/ggml/src/ggml-cuda/mmvq-q4_0-rdna4.h b/ggml/src/ggml-cuda/mmvq-q4_0-rdna4.h
+new file mode 100644
+index 0000000..0000001
+--- /dev/null
++++ b/ggml/src/ggml-cuda/mmvq-q4_0-rdna4.h
+@@ -0,0 +1,7 @@
++#pragma once
++
++// Q4_0 one-column mat-vec geometry on RDNA4 (token generation): warps per block and rows per block.
++// The stock RDNA4 table returns nwarps=8 and rows=1 for Q4_0. These overrides let
++// scripts\sweep-mmvq-q4_0.ps1 rewrite the two values and recompile to find the optimum.
++#define Q4_0_RDNA4_MMVQ_NWARPS 4
++#define Q4_0_RDNA4_MMVQ_ROWS   2
+diff --git a/ggml/src/ggml-cuda/mmvq.cu b/ggml/src/ggml-cuda/mmvq.cu
+--- a/ggml/src/ggml-cuda/mmvq.cu
++++ b/ggml/src/ggml-cuda/mmvq.cu
+@@ -3,6 +3,7 @@
+ #include "mmvq-pq2_0.cuh"
+ #include "mmvq-ptq1_0-rdna4.h"
++#include "mmvq-q4_0-rdna4.h"
+ #include "quantize.cuh"
+ #include "unary.cuh"
+ #include "vecdotq.cuh"
+@@ -455,7 +456,8 @@
+         if (ncols_dst == 1) {
+             switch (type) {
+-                case GGML_TYPE_Q4_0:
++                case GGML_TYPE_Q4_0:
++                    return Q4_0_RDNA4_MMVQ_NWARPS;
+                 case GGML_TYPE_Q4_1:
+                 case GGML_TYPE_Q5_0:
+                 case GGML_TYPE_Q5_1:
+@@ -558,6 +560,9 @@
+     if (table_id == MMVQ_PARAMETERS_RDNA4 && type == GGML_TYPE_PTQ1_0 && ncols_dst == 1 && !small_k) {
+         return PTQ1_0_RDNA4_MMVQ_ROWS;
+     }
++    if (table_id == MMVQ_PARAMETERS_RDNA4 && type == GGML_TYPE_Q4_0 && ncols_dst == 1 && !small_k) {
++        return Q4_0_RDNA4_MMVQ_ROWS;
++    }
+     if (table_id == MMVQ_PARAMETERS_GENERIC || table_id == MMVQ_PARAMETERS_GCN || table_id == MMVQ_PARAMETERS_TURING || table_id == MMVQ_PARAMETERS_GB10) {
+         switch (ncols_dst) {
+             case 1:

@@ -1,0 +1,37 @@
+{
+  "modelPath": "C:\\models_ai\\gemma-4-12b-it-qat-q4_0.gguf",
+  "backend": "hip",
+  "ctxSize": 32768,
+  "port": 8080,
+  "alias": "gemma",
+  "order": 2,
+  "description": "12B multimodal rapide, comprend texte et images",
+  "reasoningEffort": "",
+  "reasoningBudget": 512,
+  "sampling": {
+    "temp": 1.0,
+    "topP": 0.95,
+    "topK": 64,
+    "minP": 0.05
+  },
+  "devices": {
+    "cpu": "",
+    "vulkan": "",
+    "hip": ""
+  },
+  "mmprojPath": "C:\\models_ai\\gemma-4-12B-it-qat-mmproj-BF16.gguf",
+  "hipWmmaD256": false,
+  "specType": "draft-mtp,ngram-mod",
+  "specArgs": [
+    "-md",
+    "C:\\models_ai\\gemma-4-12B-it-qat-assistant-MTP-Q8_0.gguf",
+    "--spec-draft-n-max",
+    "3"
+  ],
+  "slots": 2,
+  "uiPath": "ui",
+  "fork": {
+    "url": "https://github.com/PrismML-Eng/llama.cpp",
+    "tag": "prism-b10770-6684606"
+  }
+}

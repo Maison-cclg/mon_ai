@@ -1,0 +1,41 @@
+{
+  "runtime": "sd",
+  "sdCliExe": "C:\\models_ai\\build\\sd-vulkan\\bin\\sd-cli.exe",
+  "sdServerExe": "C:\\models_ai\\build\\sd-vulkan\\bin\\sd-server.exe",
+  "modelPath": "C:\\models_ai\\Qwen-Image-2.1-Turbo-Q8_0.gguf",
+  "vaePath": "C:\\models_ai\\qwen_image_2.1_vae_bf16.safetensors",
+  "llmPath": "C:\\models_ai\\Qwen-Image-2.1-Turbo-Uncensored-Q8_0.gguf",
+  "llmVisionPath": "C:\\models_ai\\mmproj-Qwen3VL-8B-Instruct-F16.gguf",
+  "backend": "vulkan",
+  "ctxSize": 0,
+  "port": 8080,
+  "alias": "qwen-image-turbo",
+  "order": 10,
+  "description": "Meilleur realisme 1024x1024 en ~65s + edition avec reference",
+  "reasoningEffort": "",
+  "reasoningBudget": 0,
+  "sampling": {
+    "temp": 0,
+    "topP": 0,
+    "topK": 0,
+    "minP": 0
+  },
+  "devices": {
+    "cpu": "",
+    "vulkan": "",
+    "hip": ""
+  },
+  "fork": {},
+  "sd": {
+    "width": 1024,
+    "height": 1024,
+    "steps": 20,
+    "cfgScale": 5.0,
+    "samplingMethod": "euler",
+    "clipOnCpu": true,
+    "refMode": true,
+    "editCfgScale": 6.0,
+    "flowShift": 3,
+    "sigmas": "1.0,0.978453,0.95418,0.926626,0.89508,0.845148,0.704534,0.414568,0.0"
+  }
+}

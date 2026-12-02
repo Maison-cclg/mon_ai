@@ -1,0 +1,34 @@
+{
+  "modelPath": "C:\\models_ai\\Ternary-Bonsai-2-27B-PTQ1_0-MTP-Q8_0.gguf",
+  "backend": "hip",
+  "ctxSize": 65536,
+  "port": 8080,
+  "alias": "bonsai",
+  "order": 1,
+  "description": "27B reasoning meilleur pour la reflexion et l'analyse",
+  "reasoningEffort": "medium",
+  "reasoningBudget": 6144,
+  "sampling": {
+    "temp": 1.0,
+    "topP": 0.95,
+    "topK": 20,
+    "minP": 0.05
+  },
+  "devices": {
+    "cpu": "",
+    "vulkan": "",
+    "hip": ""
+  },
+  "hipWmmaD256": true,
+  "specType": "draft-mtp",
+  "specArgs": [
+    "--spec-draft-n-max",
+    "2"
+  ],
+  "slots": 2,
+  "uiPath": "ui",
+  "fork": {
+    "url": "https://github.com/PrismML-Eng/llama.cpp",
+    "tag": "prism-b10770-6684606"
+  }
+}

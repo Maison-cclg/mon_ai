@@ -1,0 +1,56 @@
+﻿diff --git a/src/llama-context.cpp b/src/llama-context.cpp
+index cb6cf1f..09e3c39 100644
+--- a/src/llama-context.cpp
++++ b/src/llama-context.cpp
+@@ -1788,28 +1788,33 @@ int llama_context::encode(const llama_batch & batch_inp) {
+         ggml_backend_tensor_get_async(backend_c, t_cap, embd_capture.data, 0, (size_t) n_tokens * row * sizeof(float));
+     }
+ 
+-    // TODO: hacky solution
+-    if (model.arch == LLM_ARCH_T5 && t_embd) {
+-        //cross.t_embd = t_embd;
+-
+-        synchronize();
+-
+-        cross.n_embd = t_embd->ne[0];
+-        cross.n_enc  = t_embd->ne[1];
+-        cross.v_embd.resize(cross.n_embd*cross.n_enc);
+-        memcpy(cross.v_embd.data(), embd.data, ggml_nbytes(t_embd));
++    // T5/encoder-decoder : copier les embeddings de l'encodeur pour le cross-attention du decodeur.
++    // Le bloc original dependait de embd.data qui est null en mode generation (pas --embedding).
++    // On recupere t_embd directement depuis le graphe pour etre independant du mode.
++    if (model.arch == LLM_ARCH_T5) {
++        ggml_tensor * t5_embd = res->get_embd();
++        if (t5_embd) {
++            synchronize();
+ 
+-        const auto & batch = balloc->get_batch();
++            cross.n_embd = t5_embd->ne[0];
++            cross.n_enc  = t5_embd->ne[1];
++            cross.v_embd.resize(cross.n_embd * cross.n_enc);
+ 
+-        // remember the sequence ids used during the encoding - needed for cross attention later
+-        cross.seq_ids_enc.resize(n_tokens);
+-        for (uint32_t i = 0; i < n_tokens; i++) {
+-            cross.seq_ids_enc[i].clear();
++            // Copier les donnees depuis le backend vers la RAM hote
++            ggml_backend_t backend_embd = ggml_backend_sched_get_tensor_backend(sched.get(), t5_embd);
++            if (backend_embd) {
++                ggml_backend_tensor_get(t5_embd, cross.v_embd.data(), 0, cross.v_embd.size() * sizeof(float));
++            }
+ 
+-            for (int s = 0; s < batch.n_seq_id[i]; s++) {
+-                const llama_seq_id seq_id = batch.seq_id[i][s];
++            const auto & batch = balloc->get_batch();
+ 
+-                cross.seq_ids_enc[i].insert(seq_id);
++            // Memoriser les sequence ids de l'encodage pour le masque de cross-attention
++            cross.seq_ids_enc.resize(n_tokens);
++            for (uint32_t i = 0; i < n_tokens; i++) {
++                cross.seq_ids_enc[i].clear();
++                for (int s = 0; s < batch.n_seq_id[i]; s++) {
++                    cross.seq_ids_enc[i].insert(batch.seq_id[i][s]);
++                }
+             }
+         }
+     }

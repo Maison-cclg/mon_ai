@@ -1,0 +1,3563 @@
+<!doctype html>
+<html lang="fr">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Bonsai local</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github.min.css"
+    media="(prefers-color-scheme: light)">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css"
+    media="(prefers-color-scheme: dark)">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/marked/4.3.0/marked.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <style>
+    :root {
+      --bg: #f6f7f9;
+      --panel: #ffffff;
+      --text: #1d2330;
+      --muted: #677085;
+      --line: #dfe3ea;
+      --accent: #2f6fde;
+      --accent-text: #ffffff;
+      --think: #f1f3f7;
+      --ok: #1f8a4c;
+      --warn: #b26a00;
+      --err: #c0392b;
+      --mono: ui-monospace, "Cascadia Mono", Consolas, monospace;
+      --code-bg: #f0f2f5;
+      --code-border: #dfe3ea;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #12151b;
+        --panel: #1a1f27;
+        --text: #e4e8ef;
+        --muted: #9099ab;
+        --line: #2b323d;
+        --accent: #5b8ff0;
+        --accent-text: #0d1117;
+        --think: #20262f;
+        --ok: #4cc27f;
+        --warn: #e0a040;
+        --err: #ef6b5e;
+        --code-bg: #161b22;
+        --code-border: #30363d;
+      }
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font: 14px/1.5 system-ui, "Segoe UI", sans-serif;
+      height: 100vh;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px 20px;
+      align-items: baseline;
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--line);
+      background: var(--panel);
+      flex-shrink: 0;
+    }
+
+    header h1 {
+      font-size: 16px;
+      margin: 0;
+    }
+
+    header .info {
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .dot {
+      display: inline-block;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--muted);
+      margin-right: 6px;
+    }
+
+    .dot.ok {
+      background: var(--ok);
+    }
+
+    .dot.err {
+      background: var(--err);
+    }
+
+    .token-bar {
+      font-size: 11px;
+      color: var(--muted);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .token-bar .bar {
+      width: 80px;
+      height: 6px;
+      background: var(--line);
+      border-radius: 3px;
+      overflow: hidden;
+    }
+
+    .token-bar .bar-fill {
+      height: 100%;
+      background: var(--ok);
+      border-radius: 3px;
+      transition: width .3s, background .3s;
+    }
+
+    .token-bar .bar-fill.warn {
+      background: var(--warn);
+    }
+
+    .token-bar .bar-fill.err {
+      background: var(--err);
+    }
+
+    /* Layout: 3-column grid, sidebars push content */
+    main {
+      display: flex;
+      flex: 1;
+      min-height: 0;
+    }
+
+    .aside-params,
+    .aside-stats {
+      width: 260px;
+      flex-shrink: 0;
+      background: var(--panel);
+      padding: 12px;
+      overflow-y: auto;
+      overflow-x: hidden;
+      transition: width .2s ease, padding .2s ease;
+    }
+
+    .aside-params {
+      border-right: 1px solid var(--line);
+    }
+
+    .aside-stats {
+      border-left: 1px solid var(--line);
+    }
+
+    main.hide-left .aside-params {
+      width: 0;
+      padding: 0;
+      overflow: hidden;
+      border: none;
+    }
+
+    main.hide-right .aside-stats {
+      width: 0;
+      padding: 0;
+      overflow: hidden;
+      border: none;
+    }
+
+    .chat-center {
+      background: var(--panel);
+      flex: 1;
+      min-width: 0;
+      overflow: hidden;
+    }
+
+    .toggle-sidebar {
+      background: none;
+      border: none;
+      padding: 4px 8px;
+      font-size: 18px;
+      cursor: pointer;
+      color: var(--muted);
+      line-height: 1;
+    }
+
+    .toggle-sidebar:hover {
+      color: var(--text);
+    }
+
+    .toggle-sidebar.active {
+      color: var(--accent);
+    }
+
+    .aside-params {
+      font-size: 13px;
+    }
+
+    .aside-params label {
+      display: block;
+      color: var(--muted);
+      font-size: 11px;
+      margin: 10px 0 3px;
+    }
+
+    .aside-params label:first-child {
+      margin-top: 0;
+    }
+
+    .aside-params .hint {
+      display: block;
+      font-size: 10px;
+      color: var(--muted);
+      opacity: .7;
+      margin: 2px 0 6px;
+      line-height: 1.3;
+    }
+
+    .aside-params textarea,
+    .aside-params input,
+    .aside-params select {
+      width: 100%;
+      font: inherit;
+      color: var(--text);
+      background: var(--bg);
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      padding: 6px 8px;
+      font-size: 13px;
+    }
+
+    .aside-params textarea {
+      resize: vertical;
+      font-family: var(--mono);
+      font-size: 12px;
+    }
+
+    .aside-params .param-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+
+    .aside-params h2 {
+      font-size: 11px;
+      margin: 14px 0 6px;
+      color: var(--muted);
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: .04em;
+      border-top: 1px solid var(--line);
+      padding-top: 10px;
+    }
+
+    .aside-params h2:first-child {
+      border-top: none;
+      padding-top: 0;
+      margin-top: 0;
+    }
+
+    /* Presets Chips & System accordion */
+    .preset-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      margin: 8px 0 6px;
+    }
+
+    .preset-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 4px 8px;
+      font-size: 11px;
+      border-radius: 12px;
+      background: var(--bg);
+      border: 1px solid var(--line);
+      color: var(--text);
+      cursor: pointer;
+      user-select: none;
+      transition: all .15s ease;
+    }
+
+    .preset-chip:hover {
+      border-color: var(--accent);
+      background: color-mix(in srgb, var(--accent) 8%, var(--bg));
+      transform: translateY(-1px);
+    }
+
+    .preset-chip.active {
+      background: color-mix(in srgb, var(--accent) 18%, var(--bg));
+      border-color: var(--accent);
+      color: var(--accent);
+      font-weight: 600;
+      box-shadow: 0 0 0 1px var(--accent);
+    }
+
+    .preset-desc {
+      font-size: 11px;
+      line-height: 1.35;
+      color: var(--muted);
+      background: var(--bg);
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      padding: 6px 8px;
+      margin: 4px 0 8px;
+      min-height: 38px;
+      display: flex;
+      align-items: center;
+    }
+
+    details.system-details {
+      background: var(--bg);
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      margin-top: 6px;
+      overflow: hidden;
+    }
+
+    details.system-details summary {
+      padding: 6px 8px;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--muted);
+      cursor: pointer;
+      user-select: none;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      transition: color .15s ease;
+    }
+
+    details.system-details summary:hover {
+      color: var(--text);
+    }
+
+    details.system-details summary .badge {
+      font-size: 10px;
+      font-weight: 500;
+      padding: 1px 6px;
+      border-radius: 10px;
+      background: color-mix(in srgb, var(--accent) 15%, var(--bg));
+      color: var(--accent);
+      max-width: 120px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    details.system-details .system-body {
+      padding: 6px 8px 8px;
+      border-top: 1px solid var(--line);
+    }
+
+    details.system-details textarea {
+      width: 100%;
+      font: 11px/1.4 var(--mono);
+      color: var(--text);
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 4px;
+      padding: 6px;
+      resize: vertical;
+      min-height: 80px;
+    }
+
+    .system-actions {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 5px;
+    }
+
+    /* Tabs navigation */
+    .tabs-bar {
+      display: flex;
+      gap: 4px;
+      background: var(--bg);
+      border-bottom: 1px solid var(--line);
+      padding: 6px 12px 0;
+      flex-shrink: 0;
+    }
+
+    .tab-btn {
+      background: transparent;
+      border: none;
+      border-bottom: 2px solid transparent;
+      border-radius: 4px 4px 0 0;
+      padding: 7px 14px;
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--muted);
+      cursor: pointer;
+      transition: all .15s ease;
+    }
+
+    .tab-btn:hover {
+      color: var(--text);
+      background: rgba(255, 255, 255, 0.03);
+    }
+
+    .tab-btn.active {
+      color: var(--accent);
+      border-bottom-color: var(--accent);
+      background: var(--panel);
+      font-weight: 600;
+    }
+
+    .tab-btn:disabled {
+      opacity: .35;
+      cursor: not-allowed;
+    }
+
+    .translate-panel {
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+      padding: 16px;
+      gap: 12px;
+      overflow: auto;
+    }
+
+    .translate-panel .translate-row {
+      display: flex;
+      gap: 12px;
+      flex: 1;
+      min-height: 0;
+    }
+
+    .translate-panel textarea {
+      flex: 1;
+      font: 14px/1.5 system-ui, sans-serif;
+      color: var(--text);
+      background: var(--bg);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 12px;
+      resize: none;
+    }
+
+    .translate-panel textarea:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+
+    .translate-panel .translate-bar {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      flex-shrink: 0;
+    }
+
+    .translate-panel .translate-bar select {
+      width: auto;
+      min-width: 140px;
+    }
+
+    .translate-panel .translate-bar .spacer {
+      flex: 1;
+    }
+
+    .translate-panel .translate-time {
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .char-count {
+      font-size: 11px;
+      color: var(--muted);
+      font-family: var(--mono);
+      transition: color .15s ease;
+      white-space: nowrap;
+    }
+
+    .char-count.warn {
+      color: #f59e0b;
+      font-weight: 600;
+    }
+
+    .char-count.err {
+      color: var(--err);
+      font-weight: 700;
+    }
+
+    .chat-center {
+      display: flex;
+      flex-direction: column;
+      padding: 0;
+      overflow: hidden;
+    }
+
+    .chat-prompt {
+      padding: 12px;
+      border-top: 1px solid var(--line);
+      flex-shrink: 0;
+    }
+
+    #prompt {
+      width: 100%;
+      min-height: 80px;
+      font: 13px/1.5 var(--mono);
+      color: var(--text);
+      background: var(--bg);
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      padding: 8px;
+      resize: vertical;
+      transition: border-color .2s, background .2s;
+    }
+
+    #prompt.drag-over {
+      border-color: var(--accent);
+      background: color-mix(in srgb, var(--accent) 8%, var(--bg));
+    }
+
+    .prompt-bar {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      align-items: center;
+      margin-top: 8px;
+    }
+
+    .prompt-bar .spacer {
+      flex: 1 1 auto;
+    }
+
+    .attachment-preview {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: var(--bg);
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      padding: 6px 10px;
+      margin-bottom: 8px;
+    }
+
+    .attachment-thumb-wrap {
+      width: 44px;
+      height: 44px;
+      border-radius: 4px;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--panel);
+      border: 1px solid var(--line);
+      flex-shrink: 0;
+    }
+
+    .attachment-thumb-wrap img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .attachment-info {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .attachment-name {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .attachment-size {
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .btn-icon {
+      background: transparent;
+      border: none;
+      font-size: 14px;
+      color: var(--muted);
+      cursor: pointer;
+      padding: 4px 8px;
+      border-radius: 4px;
+    }
+
+    .btn-icon:hover {
+      color: var(--err);
+      background: rgba(255, 255, 255, 0.05);
+    }
+
+    .btn-attach {
+      padding: 4px 10px;
+      font-size: 12px;
+      background: transparent;
+      border: 1px dashed var(--line);
+      color: var(--text);
+      border-radius: 6px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      flex-shrink: 0;
+    }
+
+    .btn-attach:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .img-chat-thumb {
+      max-width: 320px;
+      max-height: 220px;
+      border-radius: 6px;
+      border: 1px solid var(--line);
+      margin-bottom: 8px;
+      display: block;
+      cursor: zoom-in;
+    }
+
+    .chat-body {
+      flex: 1 1 0;
+      overflow-y: auto;
+      padding: 12px;
+    }
+
+    .file-hint {
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+
+    .file-hint .name {
+      color: var(--accent);
+    }
+
+    label {
+      display: block;
+      color: var(--muted);
+      font-size: 12px;
+      margin: 8px 0 4px;
+    }
+
+    textarea,
+    input,
+    select {
+      width: 100%;
+      font: inherit;
+      color: var(--text);
+      background: var(--bg);
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      padding: 8px;
+    }
+
+    .check {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+      color: var(--text);
+      font-size: 13px;
+      margin: 0;
+      flex: 0 0 auto;
+    }
+
+    .check input {
+      width: auto;
+    }
+
+    button {
+      font: inherit;
+      border: 1px solid var(--line);
+      background: var(--bg);
+      color: var(--text);
+      border-radius: 6px;
+      padding: 6px 12px;
+      cursor: pointer;
+      flex: 0 0 auto;
+      font-size: 13px;
+    }
+
+    button.primary {
+      background: var(--accent);
+      color: var(--accent-text);
+      border-color: var(--accent);
+    }
+
+    button:disabled {
+      opacity: .5;
+      cursor: default;
+    }
+
+    button.sm {
+      padding: 4px 10px;
+      font-size: 12px;
+    }
+
+    .msg {
+      border-top: 1px solid var(--line);
+      padding: 10px 0;
+    }
+
+    .msg:first-child {
+      border-top: none;
+    }
+
+    .msg .who {
+      color: var(--muted);
+      font-size: 12px;
+      margin-bottom: 4px;
+    }
+
+    details.think {
+      background: var(--think);
+      border-radius: 6px;
+      padding: 6px 10px;
+      margin-bottom: 8px;
+    }
+
+    details.think summary {
+      color: var(--muted);
+      cursor: pointer;
+      font-size: 12px;
+    }
+
+    details.think pre {
+      color: var(--muted);
+      max-height: 300px;
+      overflow: auto;
+      margin-top: 6px;
+    }
+
+    .think-anim {
+      display: inline-block;
+    }
+
+    .think-anim::after {
+      content: '';
+      animation: dots 1.5s steps(4) infinite;
+    }
+
+    @keyframes dots {
+      0% {
+        content: '';
+      }
+
+      25% {
+        content: '.';
+      }
+
+      50% {
+        content: '..';
+      }
+
+      75% {
+        content: '...';
+      }
+    }
+
+    /* Markdown rendered content */
+    .md-content {
+      font-size: 14px;
+      line-height: 1.65;
+      overflow-wrap: break-word;
+    }
+
+    .md-content p {
+      margin: 0 0 8px;
+    }
+
+    .md-content p:last-child {
+      margin-bottom: 0;
+    }
+
+    .md-content h1,
+    .md-content h2,
+    .md-content h3,
+    .md-content h4 {
+      margin: 16px 0 8px;
+      line-height: 1.3;
+    }
+
+    .md-content h1 {
+      font-size: 1.3em;
+    }
+
+    .md-content h2 {
+      font-size: 1.15em;
+    }
+
+    .md-content h3 {
+      font-size: 1.05em;
+    }
+
+    .md-content ul,
+    .md-content ol {
+      margin: 4px 0 8px;
+      padding-left: 24px;
+    }
+
+    .md-content li {
+      margin-bottom: 2px;
+    }
+
+    .md-content blockquote {
+      margin: 8px 0;
+      padding: 4px 12px;
+      border-left: 3px solid var(--accent);
+      color: var(--muted);
+    }
+
+    .md-content table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 8px 0;
+      font-size: 13px;
+    }
+
+    .md-content th,
+    .md-content td {
+      padding: 6px 10px;
+      border: 1px solid var(--line);
+      text-align: left;
+    }
+
+    .md-content th {
+      background: var(--bg);
+      font-weight: 600;
+    }
+
+    .md-content code {
+      font-family: var(--mono);
+      font-size: 0.9em;
+      background: var(--code-bg);
+      padding: 2px 5px;
+      border-radius: 4px;
+    }
+
+    .md-content pre {
+      position: relative;
+      margin: 8px 0;
+      border-radius: 8px;
+      border: 1px solid var(--code-border);
+      overflow: auto;
+    }
+
+    .md-content pre code {
+      display: block;
+      padding: 12px 14px;
+      background: var(--code-bg);
+      font-size: 13px;
+      line-height: 1.5;
+      border-radius: 7px;
+    }
+
+    .md-content hr {
+      border: none;
+      border-top: 1px solid var(--line);
+      margin: 12px 0;
+    }
+
+    .md-content a {
+      color: var(--accent);
+    }
+
+    .md-content img {
+      max-width: 100%;
+      border-radius: 6px;
+    }
+
+    .copy-btn {
+      position: absolute;
+      top: 6px;
+      right: 6px;
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 4px;
+      padding: 2px 8px;
+      font-size: 11px;
+      color: var(--muted);
+      cursor: pointer;
+      opacity: 0;
+      transition: opacity .2s;
+      z-index: 1;
+    }
+
+    .md-content pre:hover .copy-btn {
+      opacity: 1;
+    }
+
+    .copy-btn.copied {
+      color: var(--ok);
+    }
+
+    .stats {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 4px 12px;
+      font-size: 13px;
+    }
+
+    .stats .k {
+      color: var(--muted);
+    }
+
+    .stats .v {
+      font-family: var(--mono);
+      text-align: right;
+    }
+
+    .aside-stats h2 {
+      font-size: 11px;
+      margin: 0 0 6px;
+      color: var(--muted);
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: .04em;
+    }
+
+    .aside-stats h2+.stats {
+      margin-bottom: 14px;
+    }
+
+    /* Conversations saved */
+    .convos {
+      max-height: 180px;
+      overflow-y: auto;
+      margin-bottom: 12px;
+    }
+
+    .conv-item {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 8px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 12px;
+      transition: background .15s;
+    }
+
+    .conv-item:hover {
+      background: var(--bg);
+    }
+
+    .conv-item .title {
+      flex: 1;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .conv-item .date {
+      color: var(--muted);
+      font-size: 11px;
+      flex-shrink: 0;
+    }
+
+    .conv-item .del {
+      color: var(--err);
+      border: none;
+      background: none;
+      padding: 2px 4px;
+      cursor: pointer;
+      opacity: 0;
+      font-size: 14px;
+    }
+
+    .conv-item:hover .del {
+      opacity: .7;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+    }
+
+    th,
+    td {
+      padding: 4px 6px;
+      border-bottom: 1px solid var(--line);
+      text-align: right;
+      white-space: nowrap;
+    }
+
+    th:first-child,
+    td:first-child {
+      text-align: left;
+    }
+
+    th {
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    .history {
+      overflow-x: auto;
+      max-height: 280px;
+    }
+
+    .status {
+      font-size: 12px;
+      color: var(--muted);
+      min-height: 18px;
+      padding: 0 12px 8px;
+    }
+
+    .status.err {
+      color: var(--err);
+    }
+
+    .compare {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 12px;
+      margin-top: 12px;
+    }
+
+    .card {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 10px;
+      min-width: 0;
+      background: var(--bg);
+    }
+
+    .card h3 {
+      font-size: 13px;
+      margin: 0 0 6px;
+    }
+
+    .card .stats {
+      margin-bottom: 8px;
+      font-size: 12px;
+    }
+
+    .card .md-content {
+      font-size: 12px;
+      max-height: 480px;
+      overflow: auto;
+    }
+
+    .card.running {
+      border-color: var(--accent);
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    .img-result {
+      max-width: 100%;
+      border-radius: 8px;
+      margin-top: 8px;
+      cursor: pointer;
+      transition: transform .2s;
+    }
+
+    .img-result.transparent {
+      background-image: repeating-conic-gradient(#2c2c38 0% 25%, #181822 0% 50%);
+      background-size: 20px 20px;
+      box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.1);
+    }
+
+    .img-result:hover {
+      transform: scale(1.02);
+    }
+
+    .img-bar {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      margin-top: 6px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .img-bar a {
+      color: var(--accent);
+      text-decoration: none;
+    }
+
+    #img2img-section {
+      margin-top: 12px;
+      border-top: 1px solid var(--line);
+      padding-top: 10px;
+    }
+
+    #img2img-preview {
+      position: relative;
+      display: inline-block;
+      margin: 6px 0;
+    }
+
+    #img2img-thumb {
+      width: 120px;
+      border-radius: 6px;
+      border: 2px solid var(--accent);
+    }
+
+    #img2img-clear {
+      position: absolute;
+      top: -6px;
+      right: -6px;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      border: none;
+      background: var(--err);
+      color: #fff;
+      font-size: 13px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    #img2img-empty {
+      font-size: 12px;
+      color: var(--muted);
+      font-style: italic;
+      margin: 6px 0;
+    }
+
+    #img-strength {
+      width: 120px;
+      vertical-align: middle;
+    }
+
+    #img-strength-val {
+      font-size: 12px;
+      color: var(--muted);
+      margin-left: 4px;
+    }
+
+    .img-bar .btn-ref {
+      font-size: 11px;
+      padding: 2px 8px;
+      border-radius: 4px;
+      border: 1px solid var(--accent);
+      color: var(--accent);
+      background: transparent;
+      cursor: pointer;
+    }
+
+    .img-bar .btn-ref:hover {
+      background: var(--accent);
+      color: var(--accent-text);
+    }
+
+    .img-spinner {
+      display: inline-block;
+      width: 20px;
+      height: 20px;
+      border: 2px solid var(--line);
+      border-top-color: var(--accent);
+      border-radius: 50%;
+      animation: spin 1s linear infinite;
+      margin-right: 8px;
+      vertical-align: middle;
+    }
+
+    @keyframes spin {
+      to {
+        transform: rotate(360deg);
+      }
+    }
+
+    @media (max-width: 600px) {
+      header {
+        padding: 10px 12px;
+      }
+
+      main {
+        padding: 8px;
+        gap: 8px;
+      }
+
+      #prompt {
+        min-height: 60px;
+        font-size: 14px;
+      }
+
+      button {
+        padding: 10px 14px;
+        min-height: 44px;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <header>
+    <button class="toggle-sidebar" id="toggle-left" title="Paramètres">☰</button>
+    <h1>Bonsai local</h1>
+    <span class="info"><span id="health-dot" class="dot"></span><span id="health">serveur ?</span></span>
+    <span class="info" id="model"></span>
+    <span class="info" id="ctx"></span>
+    <span class="token-bar" id="token-bar">
+      <span class="bar"><span class="bar-fill" id="token-fill"></span></span>
+      <span id="token-text"></span>
+    </span>
+    <span style="flex:1"></span>
+    <button id="new-chat-top" class="sm primary" style="margin-right:8px" title="Nouvelle discussion / Réinitialiser">+
+      Nouveau</button>
+    <button class="toggle-sidebar" id="toggle-right" title="Stats & historique">☰</button>
+  </header>
+  <main>
+    <!-- LEFT: Parameters -->
+    <aside class="aside-params">
+      <h2>Modèle</h2>
+      <div id="model-section">
+        <select id="model-select" style="margin-bottom:6px">
+          <option value="">— chargement —</option>
+        </select>
+        <div style="display:flex;gap:6px">
+          <button id="model-switch" class="sm primary" style="flex:1" disabled>Charger</button>
+          <button id="model-unload" class="sm" style="flex:0 0 auto" disabled>Décharger</button>
+        </div>
+        <div id="model-status" style="font-size:11px;color:var(--muted);margin-top:4px"></div>
+      </div>
+
+      <h2>Connexion</h2>
+      <label for="apikey">Clé API</label>
+      <input id="apikey" type="password" autocomplete="off" placeholder="vide = aucune">
+
+      <div id="text-params">
+        <h2>Rôle & Consignes</h2>
+        <div class="preset-grid" id="preset-chips"></div>
+        <div id="preset-desc" class="preset-desc"></div>
+
+        <!-- Sélecteur natif masqué pour rétrocompatibilité -->
+        <select id="sys-preset" style="display:none">
+          <option value="aucune">🚫 Aucune</option>
+          <option value="critique">🔍 Analyse critique & Risques</option>
+          <option value="quotidien">💬 Assistant du quotidien</option>
+          <option value="btp">🏗️ Expert BTP & Communication Chantier</option>
+          <option value="compta">📊 Comptabilité & Factures</option>
+          <option value="dev">💻 Développeur Senior</option>
+          <option value="nutrition">🥗 Nutrition & Cuisine</option>
+          <option value="redaction">✍️ Rédaction Pro & E-mails</option>
+          <option value="tm1">🧊 TM1 / TurboIntegrator</option>
+          <option value="perso">✏️ Personnalisées</option>
+        </select>
+
+        <details class="system-details" id="system-details">
+          <summary>
+            <span>⚙️ Voir / modifier le prompt</span>
+            <span class="badge" id="system-badge">Quotidien</span>
+          </summary>
+          <div class="system-body">
+            <textarea id="system" rows="5" placeholder="Instruction système personnalisée..."></textarea>
+            <div class="system-actions">
+              <span id="system-info" style="font-size:10px;color:var(--muted)"></span>
+              <button id="system-reset" type="button" class="sm"
+                title="Rétablir le prompt d'origine de ce profil">Réinitialiser</button>
+            </div>
+          </div>
+        </details>
+
+        <h2>Génération</h2>
+        <div class="param-row">
+          <div><label for="maxtok">Tokens max</label><input id="maxtok" type="number" min="1" value="8192"><span
+              class="hint">Longueur max de la réponse. Plus haut = réponses plus longues possibles, temps
+              proportionnel.</span></div>
+          <div><label for="temp">Température</label><input id="temp" type="number" step="0.1" min="0"
+              placeholder="1.0"><span class="hint">Créativité. 0 = déterministe, 0.7 = équilibré, >1 = créatif mais
+              moins précis.</span></div>
+        </div>
+        <div class="param-row">
+          <div><label for="presence">Pénalité présence</label><input id="presence" type="number" step="0.1" min="0"
+              max="2" placeholder="0"><span class="hint">Évite les répétitions. 0 = normal, 1-2 = force la diversité du
+              vocabulaire.</span></div>
+          <div><label for="budget">Plafond réflexion</label><input id="budget" type="number" min="0" step="256"
+              placeholder="6144"><span class="hint">Tokens max pour la réflexion interne. Plus haut = raisonnement plus
+              profond, plus lent.</span></div>
+        </div>
+        <div class="param-row">
+          <div><label for="think">Réflexion</label>
+            <select id="think">
+              <option value="">par défaut</option>
+              <option value="on">activée</option>
+              <option value="off">désactivée</option>
+            </select><span class="hint">Active la chaîne de pensée visible. Plus lent mais meilleur raisonnement.</span>
+          </div>
+          <div><label for="mode">Mode</label>
+            <select id="mode">
+              <option value="chat">Conversation</option>
+              <option value="repeat">Comparer : envois</option>
+              <option value="think">Comparer : réflexion</option>
+              <option value="presence">Comparer : pénalité</option>
+              <option value="system">Comparer : consignes</option>
+              <option value="budget">Comparer : plafond</option>
+            </select><span class="hint">Conversation = normal. Comparer = envoie plusieurs fois pour voir l'impact d'un
+              paramètre.</span>
+          </div>
+        </div>
+        <div id="runs-box" class="hidden">
+          <label for="runs">Nombre d'envois</label>
+          <input id="runs" type="number" min="2" max="6" value="3">
+        </div>
+      </div>
+
+      <div id="img-params" class="hidden">
+        <h2>Style visuel</h2>
+        <div class="preset-grid" id="img-style-chips"></div>
+        <div id="img-style-desc" class="preset-desc"></div>
+
+        <details class="system-details" id="img-style-details">
+          <summary>
+            <span>⚙️ Voir / modifier le style</span>
+            <span class="badge" id="img-style-badge">🚫 Aucun</span>
+          </summary>
+          <div class="system-body">
+            <textarea id="img-style-prefix" rows="3"
+              placeholder="Mots-clés de style injectés avant le prompt (ex: manga style, anime art...)"></textarea>
+            <div class="system-actions">
+              <span id="img-style-info" style="font-size:10px;color:var(--muted)"></span>
+              <button id="img-style-reset" type="button" class="sm"
+                title="Rétablir les mots-clés d'origine de ce style">Réinitialiser</button>
+            </div>
+          </div>
+        </details>
+
+        <h2>Paramètres</h2>
+        <div class="param-row">
+          <div><label for="img-w">Largeur</label><input id="img-w" type="number" min="256" max="2048" step="64"
+              value="1024"><span class="hint">Résolution horizontale en px. Plus grand = plus de détails mais plus de
+              VRAM et plus lent.</span></div>
+          <div><label for="img-h">Hauteur</label><input id="img-h" type="number" min="256" max="2048" step="64"
+              value="1024"><span class="hint">Résolution verticale. 1024 est idéal pour Flux/Qwen mais demande plus de
+              VRAM.</span></div>
+        </div>
+        <div style="margin:-4px 0 8px">
+          <label
+            style="display:inline-flex;align-items:center;gap:6px;cursor:pointer;font-size:11px;user-select:none;color:var(--muted)">
+            <input type="checkbox" id="img-aspect-lock" checked style="cursor:pointer;width:auto">
+            <span>🔗 Conserver les proportions (ratio lié)</span>
+          </label>
+        </div>
+        <div class="param-row">
+          <div><label for="img-steps">Étapes</label><input id="img-steps" type="number" min="1" max="50"
+              value="20"><span class="hint">Plus d'étapes = plus de détails et cohérence. Schnell : 4. Dev/Qwen : 20.
+              Temps
+              proportionnel.</span></div>
+          <div><label for="img-cfg">CFG scale</label><input id="img-cfg" type="number" step="0.5" min="1" max="30"
+              value="5.0"><span class="hint">Fidélité au prompt. Qwen : 5.0. Modèles turbo/schnell : 1.0.</span></div>
+        </div>
+        <label for="img-negative">Prompt négatif</label>
+        <textarea id="img-negative" rows="2" placeholder="(optionnel)"></textarea>
+        <span class="hint">Ce que vous ne voulez PAS voir dans l'image (ex: flou, déformé, texte). N'affecte pas le
+          temps.</span>
+
+        <div
+          style="margin:10px 0 8px;padding:6px 8px;background:var(--bg);border:1px solid var(--line);border-radius:6px">
+          <label
+            style="display:inline-flex;align-items:center;gap:6px;cursor:pointer;font-size:12px;user-select:none;font-weight:500">
+            <input type="checkbox" id="img-transparent" style="cursor:pointer;width:auto">
+            <span>✨ Fond transparent (suppression auto & sans ombre)</span>
+          </label>
+          <div class="hint" style="margin-left:20px;font-size:10px">Isole l'objet au prompt sans ombre portée et
+            applique le détourage transparent automatique.</div>
+        </div>
+
+        <div id="img2img-section">
+          <label>Image de référence (img2img)</label>
+          <div id="img2img-preview" class="hidden">
+            <img id="img2img-thumb" alt="référence">
+            <button id="img2img-clear" title="Retirer la référence">✕</button>
+          </div>
+          <div id="img2img-empty">Cliquez sur une image générée ou importez un fichier</div>
+          <input type="file" id="img2img-upload" accept="image/*" class="hidden">
+          <button id="img2img-upload-btn" class="btn-ref" style="margin:4px 0">Importer une image</button>
+          <div class="param-row">
+            <div><label for="img-strength">Strength</label><input id="img-strength" type="range" min="0.1" max="1.0"
+                step="0.05" value="0.70"><span id="img-strength-val">0.70</span><span class="hint">0 = copie exacte, 1 =
+                ignore la référence. 0.5-0.7 = garde le personnage.</span></div>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- CENTER: Main workspace -->
+    <section class="chat-center">
+      <div class="tabs-bar" id="tabs-bar">
+        <button class="tab-btn active" id="tab-btn-chat" data-tab="chat">💬 Discussion</button>
+        <button class="tab-btn" id="tab-btn-translate" data-tab="translate">🌐 Traduction</button>
+        <button class="tab-btn" id="tab-btn-image" data-tab="image">🎨 Image</button>
+      </div>
+      <div id="translate-panel" class="translate-panel hidden">
+        <div class="translate-bar">
+          <select id="translate-target">
+            <option value="en" selected>English</option>
+            <option value="fr">Français</option>
+            <option value="de">Deutsch</option>
+            <option value="es">Espanol</option>
+            <option value="it">Italiano</option>
+            <option value="pt">Portugues</option>
+            <option value="nl">Nederlands</option>
+            <option value="pl">Polski</option>
+            <option value="ru">Russkiy</option>
+            <option value="zh">Zhongwen</option>
+            <option value="ja">Nihongo</option>
+            <option value="ko">Hangugeo</option>
+            <option value="ar">Arabiya</option>
+            <option value="tr">Turkce</option>
+          </select>
+          <button id="translate-btn" class="primary">Traduire</button>
+          <button id="translate-swap" class="sm">Inverser</button>
+          <button id="translate-clear" class="sm">Effacer</button>
+          <button id="translate-export" class="sm" disabled>Exporter .md</button>
+          <span class="spacer"></span>
+          <span id="translate-count" class="char-count"></span>
+          <span id="translate-time" class="translate-time"></span>
+        </div>
+        <div class="translate-row">
+          <textarea id="translate-src" placeholder="Texte a traduire..."></textarea>
+          <textarea id="translate-out" placeholder="Traduction..." readonly></textarea>
+        </div>
+      </div>
+      <div class="chat-body">
+        <div id="chat"></div>
+        <div id="compare" class="compare"></div>
+      </div>
+      <div id="status" class="status"></div>
+      <div class="chat-prompt">
+        <div id="attachment-preview" class="attachment-preview hidden">
+          <div class="attachment-thumb-wrap">
+            <img id="attachment-thumb" class="hidden" alt="Aperçu">
+            <span id="attachment-icon" class="attachment-icon" style="font-size:22px">📄</span>
+          </div>
+          <div class="attachment-info">
+            <span id="attachment-name" class="attachment-name"></span>
+            <span id="attachment-size" class="attachment-size"></span>
+          </div>
+          <button id="attachment-remove" class="btn-icon" title="Retirer la pièce jointe">✕</button>
+        </div>
+        <textarea id="prompt"
+          placeholder="Ctrl+Entrée pour envoyer — coller une image (Ctrl+V) ou glisser un fichier"></textarea>
+        <div id="file-hint" class="file-hint hidden"></div>
+        <div class="prompt-bar">
+          <input type="file" id="file-input" class="hidden"
+            accept="image/*,.pdf,.txt,.md,.csv,.json,.py,.js,.html,.css,.ps1,.log">
+          <button id="btn-attach" class="btn-attach"
+            title="Joindre une image (OCR Gemma) ou un document (PDF, TXT...)">📎 Joindre</button>
+          <label class="check"><input id="keep" type="checkbox" checked> Garder la conversation</label>
+          <span id="prompt-count" class="char-count"></span>
+          <span class="spacer"></span>
+          <button id="export-md" class="sm">Exporter .md</button>
+          <button id="reset" class="sm">Nouvelle conversation</button>
+          <button id="stop" disabled>Arrêter</button>
+          <button id="send" class="primary">Envoyer</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- RIGHT: Stats & History -->
+    <aside class="aside-stats">
+      <h2>Requête en cours</h2>
+      <div class="stats" id="live"></div>
+      <h2>Dernière réponse (serveur)</h2>
+      <div class="stats" id="final"></div>
+      <div id="convos-wrap">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+          <h2 style="margin:0">Conversations</h2>
+        </div>
+        <div class="convos" id="convos"></div>
+      </div>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+        <h2 style="margin:0">Historique perf.</h2>
+        <span>
+          <button id="csv" class="sm">CSV</button>
+          <button id="clear" class="sm">Vider</button>
+        </span>
+      </div>
+      <div class="history">
+        <table id="hist"></table>
+      </div>
+    </aside>
+  </main>
+  <script>
+    const $ = id => document.getElementById(id);
+    const fmt = (v, d = 1) => {
+      if (v === undefined || v === null || v === '') return '—';
+      const n = Number(v);
+      if (isNaN(n)) return typeof v === 'string' ? v : '—';
+      return n.toLocaleString('fr-FR', { minimumFractionDigits: d, maximumFractionDigits: d });
+    };
+    const int = v => (v === undefined || v === null) ? '—' : Number(v).toLocaleString('fr-FR');
+    let messages = [];
+    let controller = null;
+    let history = [];
+    let nCtx = 0;
+    try { history = JSON.parse(localStorage.getItem('bonsai-history') || '[]'); } catch { history = []; }
+
+    // --- Markdown setup ---
+    marked.setOptions({
+      breaks: true,
+      gfm: true,
+      highlight: function (code, lang) {
+        if (lang && hljs.getLanguage(lang)) return hljs.highlight(code, { language: lang }).value;
+        return hljs.highlightAuto(code).value;
+      }
+    });
+
+    function renderMd(text) {
+      if (!text) return '';
+      let t = text;
+      const fences = (t.match(/```/g) || []).length;
+      if (fences % 2 !== 0) t += '\n```';
+      return marked.parse(t);
+    }
+
+    function addCopyButtons(container) {
+      container.querySelectorAll('pre').forEach(pre => {
+        if (pre.querySelector('.copy-btn')) return;
+        const btn = document.createElement('button');
+        btn.className = 'copy-btn';
+        btn.textContent = 'Copier';
+        btn.onclick = () => {
+          const code = pre.querySelector('code');
+          navigator.clipboard.writeText(code ? code.textContent : pre.textContent).then(() => {
+            btn.textContent = 'Copié !';
+            btn.classList.add('copied');
+            setTimeout(() => { btn.textContent = 'Copier'; btn.classList.remove('copied'); }, 1500);
+          });
+        };
+        pre.appendChild(btn);
+      });
+    }
+
+    // --- Token estimation ---
+    function estimateTokens(msgs, sys) {
+      let chars = sys ? sys.length : 0;
+      for (const m of msgs) {
+        if (Array.isArray(m.content)) {
+          for (const part of m.content) {
+            if (part.type === 'text') chars += (part.text || '').length;
+            else if (part.type === 'image_url') chars += 1000;
+          }
+        } else {
+          chars += (m.content || '').length;
+        }
+      }
+      return Math.ceil(chars / 3.5);
+    }
+
+    function updateTokenBar() {
+      if (!nCtx) { $('token-bar').classList.add('hidden'); return; }
+      $('token-bar').classList.remove('hidden');
+      const sys = $('system').value.trim();
+      const used = estimateTokens(messages, sys);
+      const pct = Math.min(100, (used / nCtx) * 100);
+      const fill = $('token-fill');
+      fill.style.width = pct + '%';
+      fill.className = 'bar-fill' + (pct > 90 ? ' err' : pct > 70 ? ' warn' : '');
+      $('token-text').textContent = '≈ ' + int(used) + ' / ' + int(nCtx);
+      updatePromptCount();
+    }
+
+    function getTranslateMaxChars() {
+      const isMadlad = (activeModelName || '').toLowerCase().includes('madlad') || currentMode === 'translate';
+      if (isMadlad) return 50000;
+      const ctx = nCtx || 8192;
+      return Math.min(50000, Math.max(2000, Math.floor(ctx * 2.5)));
+    }
+
+    function updateTranslateCount() {
+      const el = $('translate-count');
+      const btn = $('translate-btn');
+      if (!el || !btn) return;
+      const text = $('translate-src').value;
+      const len = text.length;
+      const maxLen = getTranslateMaxChars();
+      const isMadlad = (activeModelName || '').toLowerCase().includes('madlad') || currentMode === 'translate';
+
+      const estTok = Math.ceil(len / 3.5);
+      const over = len > maxLen;
+      const warn = len > maxLen * 0.85;
+
+      if (over) {
+        el.className = 'char-count err';
+        el.textContent = `⚠️ ${int(len)} / ${int(maxLen)} car. (+${int(len - maxLen)})`;
+        const tip = 'Texte trop long pour le contexte du modèle.';
+        el.title = tip;
+        btn.disabled = true;
+        btn.title = tip;
+      } else {
+        el.className = 'char-count' + (warn ? ' warn' : '');
+        el.textContent = len ? `${int(len)} / ${int(maxLen)} car. (≈ ${int(estTok)} tok)` : `0 / ${int(maxLen)} car. max`;
+        el.title = isMadlad ? 'MADLAD-400 : découpage automatique en chunks pour les textes longs' : 'Limite contexte : ' + int(maxLen) + ' caractères';
+        btn.disabled = false;
+        btn.title = '';
+      }
+    }
+
+    function getPromptRoomChars() {
+      const isImage = (currentTab === 'image' || currentRuntime === 'sd');
+      if (isImage) return { maxLen: 1000, room: 1000, used: 0, maxCtx: 1000 };
+      const used = estimateTokens(messages, $('system').value.trim());
+      const maxCtx = nCtx || 8192;
+      const room = Math.max(0, maxCtx - used - 512);
+      const maxLen = Math.floor(room * 3.5);
+      return { maxLen, room, used, maxCtx };
+    }
+
+    function updatePromptCount() {
+      const el = $('prompt-count');
+      const btn = $('send');
+      if (!el || !btn) return;
+      const text = $('prompt').value;
+      const len = text.length;
+
+      const isImage = (currentTab === 'image' || currentRuntime === 'sd');
+      if (isImage) {
+        const maxLen = 1000;
+        const over = len > maxLen;
+        const warn = len > maxLen * 0.85;
+        el.className = 'char-count' + (over ? ' err' : warn ? ' warn' : '');
+        el.textContent = len ? `${int(len)} / ${int(maxLen)} car.` : `max ${int(maxLen)} car.`;
+        if (!controller) {
+          btn.disabled = over;
+          btn.title = over ? 'Prompt trop long (max 1 000 caractères pour l\'image)' : '';
+        }
+        return;
+      }
+
+      const { maxLen, room } = getPromptRoomChars();
+      const estTok = Math.ceil(len / 3.5);
+      const over = len > maxLen || (len > 0 && room <= 0);
+      const warn = len > maxLen * 0.85;
+
+      if (over) {
+        el.className = 'char-count err';
+        el.textContent = `⚠️ ${int(len)} / ${int(maxLen)} car. (contexte plein)`;
+        const tip = 'Le message dépasse la mémoire du modèle. Cliquez sur "+ Nouveau" ou réduisez le prompt.';
+        el.title = tip;
+        if (!controller) {
+          btn.disabled = true;
+          btn.title = tip;
+        }
+      } else {
+        el.className = 'char-count' + (warn ? ' warn' : '');
+        el.textContent = len ? `${int(len)} car. (≈ ${int(estTok)} tok) / max ${int(maxLen)} car.` : `max dispo ≈ ${int(maxLen)} car.`;
+        el.title = `Espace disponible : ${int(room)} tokens (≈ ${int(maxLen)} caractères)`;
+        if (!controller) {
+          btn.disabled = false;
+          btn.title = '';
+        }
+      }
+    }
+
+    // --- Stats ---
+    function setStats(el, rows) {
+      el.innerHTML = rows.map(([k, v]) => `<span class="k">${k}</span><span class="v">${v}</span>`).join('');
+    }
+
+    const behindProxy = !window.location.port || window.location.port === '443' || window.location.port === '80';
+    function authHeaders(extra) {
+      if (behindProxy) return Object.assign({}, extra || {});
+      const k = $('apikey').value.trim();
+      return Object.assign({}, extra || {}, k ? { Authorization: 'Bearer ' + k } : {});
+    }
+
+    let activeModelName = 'IA';
+    let currentRuntime = 'llama';
+    let currentMode = 'chat';
+    let img2imgRef = null;
+    let isRefMode = false;
+    function modelLabel() { return activeModelName; }
+
+    let currentTab = 'chat';
+
+    function setTab(tab) {
+      currentTab = tab;
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.tab === tab);
+      });
+
+      const isTranslate = (tab === 'translate');
+      const isImage = (tab === 'image');
+
+      // Left sidebar parameters
+      $('text-params').classList.toggle('hidden', isImage || isTranslate);
+      $('img-params').classList.toggle('hidden', !isImage);
+
+      // Center views
+      $('translate-panel').classList.toggle('hidden', !isTranslate);
+      document.querySelector('.chat-body').classList.toggle('hidden', isTranslate);
+      document.querySelector('.chat-prompt').classList.toggle('hidden', isTranslate);
+      $('status').classList.toggle('hidden', isTranslate);
+
+      if (!isTranslate) {
+        $('prompt').placeholder = isImage
+          ? 'Décrivez l\'image à générer — Ctrl+Entrée pour générer'
+          : 'Ctrl+Entrée pour envoyer — glisser un fichier ici pour l\'ajouter au prompt';
+      }
+      $('send').textContent = isImage ? 'Générer' : 'Envoyer';
+
+      ['keep', 'export-md'].forEach(id => {
+        const el = $(id);
+        if (el) (el.closest('label') || el).classList.toggle('hidden', isImage || isTranslate);
+      });
+      const cw = $('convos-wrap');
+      if (cw) cw.classList.toggle('hidden', isImage);
+      const ba = $('btn-attach');
+      if (ba) ba.classList.toggle('hidden', isImage || isTranslate);
+      const ap = $('attachment-preview');
+      if (ap) ap.classList.toggle('hidden', isImage || isTranslate || !pendingAttachment);
+
+      if (isTranslate) {
+        $('translate-src').focus();
+      } else {
+        $('prompt').focus();
+      }
+      updateTranslateCount();
+      updatePromptCount();
+      renderHistory();
+    }
+
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.onclick = () => {
+        if (!btn.disabled) setTab(btn.dataset.tab);
+      };
+    });
+
+    function toggleUIMode(runtime, mode) {
+      currentRuntime = runtime;
+      currentMode = mode || 'chat';
+      const isImageRuntime = (runtime === 'sd');
+      const isTranslateOnly = (currentMode === 'translate');
+
+      const chatTab = $('tab-btn-chat');
+      const transTab = $('tab-btn-translate');
+      const imgTab = $('tab-btn-image');
+
+      if (chatTab) {
+        chatTab.disabled = isTranslateOnly || isImageRuntime;
+        chatTab.title = isTranslateOnly
+          ? 'MADLAD-400 est réservé à la traduction (choisir Gemma/Bonsai pour le chat)'
+          : isImageRuntime
+            ? 'Les modèles images ne gèrent pas la discussion (choisir Gemma/Bonsai pour discuter)'
+            : 'Discussion';
+      }
+      if (transTab) {
+        transTab.disabled = isImageRuntime;
+        transTab.title = isImageRuntime ? 'Traduction indisponible avec un modèle image' : 'Traduction';
+      }
+      if (imgTab) {
+        imgTab.disabled = !isImageRuntime;
+        imgTab.title = isImageRuntime ? 'Génération d\'images' : 'Nécessite un modèle image (ex: Flux, SD, Qwen-Image)';
+      }
+
+      if (isImageRuntime) {
+        setTab('image');
+      } else if (isTranslateOnly) {
+        setTab('translate');
+      } else {
+        if (currentTab === 'image') {
+          setTab('chat');
+        } else {
+          setTab(currentTab);
+        }
+      }
+    }
+    function toggleImageMode(isImage) { toggleUIMode(isImage ? 'sd' : 'llama', 'chat'); }
+
+    async function refreshServer() {
+      if (currentRuntime === 'sd' || currentMode === 'translate') {
+        try {
+          const r = await fetch(managerUrl('/status'), { headers: authHeaders() });
+          const st = await r.json();
+          const isTranslate = currentMode === 'translate';
+          const running = st.running && (isTranslate ? st.mode === 'translate' : st.runtime === 'sd');
+          $('health-dot').className = 'dot ' + (running ? 'ok' : 'err');
+          const label = isTranslate ? 'serveur traduction prêt' : 'serveur image prêt';
+          const stoppedLabel = isTranslate ? 'serveur traduction arrêté' : 'serveur image arrêté';
+          $('health').textContent = running ? label + (activeModelName !== 'IA' ? ' — ' + activeModelName : '') : stoppedLabel;
+          $('model').textContent = isTranslate ? 'modèle : ' + (activeModelName || 'madlad-400') : '';
+          $('ctx').textContent = isTranslate ? 'contexte : 1 024 tokens' : '';
+          nCtx = isTranslate ? 1024 : 0;
+          $('token-bar').classList.add('hidden');
+        } catch {
+          $('health-dot').className = 'dot err';
+          $('health').textContent = currentMode === 'translate' ? 'serveur traduction injoignable' : 'serveur image injoignable';
+        }
+        return;
+      }
+      try {
+        const h = await fetch('/health');
+        $('health-dot').className = 'dot ' + (h.ok ? 'ok' : 'err');
+        $('health').textContent = h.ok ? 'serveur prêt' : 'serveur occupé ou en chargement';
+        const p = await (await fetch('/props', { headers: authHeaders() })).json();
+        const path = p.model_path || '';
+        const fname = path ? path.split(/[\\/]/).pop().replace(/\.gguf$/i, '') : '';
+        if (!activeModelName || activeModelName === 'IA') activeModelName = fname || 'IA';
+        $('model').textContent = fname ? 'modèle : ' + fname : '';
+        const nc = p.default_generation_settings && p.default_generation_settings.n_ctx;
+        nCtx = nc || 0;
+        $('ctx').textContent = nc ? 'contexte : ' + int(nc) + ' tokens' : '';
+        updateTokenBar();
+      } catch {
+        $('health-dot').className = 'dot err';
+        $('health').textContent = 'serveur injoignable';
+      }
+    }
+
+    // --- Answer blocks ---
+    function makeAnswerBlock(parent) {
+      const thinkBox = document.createElement('details');
+      thinkBox.className = 'think hidden';
+      thinkBox.innerHTML = '<summary><span class="think-label">Réflexion</span><span class="think-anim"></span></summary><pre></pre>';
+      const answerDiv = document.createElement('div');
+      answerDiv.className = 'md-content';
+      parent.append(thinkBox, answerDiv);
+      let timer = null;
+      const block = {
+        thinkBox,
+        thinkPre: thinkBox.querySelector('pre'),
+        thinkAnim: thinkBox.querySelector('.think-anim'),
+        answerDiv,
+        update(text) {
+          if (!timer) {
+            timer = setTimeout(() => {
+              timer = null;
+              answerDiv.innerHTML = renderMd(text);
+              addCopyButtons(answerDiv);
+              const body = answerDiv.closest('.chat-body');
+              if (body) body.scrollTop = body.scrollHeight;
+            }, 250);
+          }
+        },
+        finalize(text) {
+          if (timer) { clearTimeout(timer); timer = null; }
+          answerDiv.innerHTML = renderMd(text);
+          addCopyButtons(answerDiv);
+          if (block.thinkAnim) block.thinkAnim.remove();
+          const body = answerDiv.closest('.chat-body');
+          if (body) body.scrollTop = body.scrollHeight;
+        }
+      };
+      return block;
+    }
+
+    function addMsg(who, text, raw, imageSrc) {
+      const div = document.createElement('div');
+      div.className = 'msg';
+      div.innerHTML = `<div class="who">${who}</div>`;
+      if (imageSrc) {
+        const img = document.createElement('img');
+        img.className = 'img-chat-thumb';
+        img.src = imageSrc;
+        img.alt = 'Pièce jointe';
+        img.onclick = () => {
+          const ov = document.createElement('div');
+          ov.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.85);display:flex;align-items:center;justify-content:center;z-index:9999;cursor:zoom-out';
+          const big = document.createElement('img');
+          big.src = imageSrc;
+          big.style.cssText = 'max-width:95vw;max-height:95vh;border-radius:8px';
+          ov.appendChild(big);
+          ov.onclick = () => ov.remove();
+          document.body.appendChild(ov);
+        };
+        div.appendChild(img);
+      }
+      $('chat').append(div);
+      const block = makeAnswerBlock(div);
+      if (text) {
+        block.answerDiv.innerHTML = renderMd(text);
+        if (raw) addCopyButtons(block.answerDiv);
+      }
+      div.scrollIntoView({ block: 'nearest' });
+      return block;
+    }
+
+    function baseBody(msgs) {
+      const body = { messages: msgs, stream: true, max_tokens: parseInt($('maxtok').value, 10) || 8192 };
+      if ($('temp').value !== '') body.temperature = parseFloat($('temp').value);
+      if ($('presence').value !== '') body.presence_penalty = parseFloat($('presence').value);
+      if ($('think').value) body.chat_template_kwargs = { enable_thinking: $('think').value === 'on' };
+      if ($('budget').value !== '') body.reasoning_budget_tokens = parseInt($('budget').value, 10);
+      return body;
+    }
+
+    async function runOnce(body, block, onTick) {
+      const r = { answer: '', reasoning: '', timings: null, finish: '', tFirst: null, t0: performance.now(), nChunks: 0, nThink: 0, error: null };
+      const first = () => { if (!r.tFirst) r.tFirst = performance.now(); };
+      const timer = setInterval(() => onTick && onTick(r), 200);
+      try {
+        const res = await fetch('/v1/chat/completions', {
+          method: 'POST', headers: authHeaders({ 'Content-Type': 'application/json' }),
+          body: JSON.stringify(body), signal: controller.signal,
+        });
+        if (!res.ok) throw new Error('HTTP ' + res.status + ' : ' + (await res.text()).slice(0, 300));
+        const reader = res.body.getReader();
+        const dec = new TextDecoder();
+        let buf = '';
+        for (; ;) {
+          const { value, done } = await reader.read();
+          if (done) break;
+          buf += dec.decode(value, { stream: true });
+          let nl;
+          while ((nl = buf.indexOf('\n')) >= 0) {
+            const line = buf.slice(0, nl).trim();
+            buf = buf.slice(nl + 1);
+            if (!line.startsWith('data:')) continue;
+            const data = line.slice(5).trim();
+            if (data === '[DONE]') continue;
+            let j;
+            try { j = JSON.parse(data); } catch { continue; }
+            if (j.timings) r.timings = j.timings;
+            const ch = j.choices && j.choices[0];
+            if (!ch) continue;
+            if (ch.finish_reason) r.finish = ch.finish_reason;
+            const d = ch.delta || {};
+            if (d.reasoning_content) {
+              first(); r.reasoning += d.reasoning_content; r.nChunks++; r.nThink++;
+              block.thinkBox.classList.remove('hidden'); block.thinkPre.textContent = r.reasoning;
+            }
+            if (d.content) { first(); r.answer += d.content; r.nChunks++; block.update(r.answer); }
+            if (d.tool_calls) { first(); r.answer += JSON.stringify(d.tool_calls); r.nChunks++; block.update(r.answer); }
+          }
+        }
+      } catch (e) {
+        r.error = e.name === 'AbortError' ? 'arrêté' : String(e.message || e);
+      } finally {
+        clearInterval(timer);
+        r.total = (performance.now() - r.t0) / 1000;
+        onTick && onTick(r);
+        block.finalize(r.answer);
+      }
+      return r;
+    }
+
+    function liveRows(r) {
+      const now = performance.now();
+      const genS = r.tFirst ? (now - r.tFirst) / 1000 : 0;
+      return [
+        ['Temps écoulé', fmt((now - r.t0) / 1000, 1) + ' s'],
+        ['Premier token', r.tFirst ? fmt((r.tFirst - r.t0) / 1000, 2) + ' s' : '…'],
+        ['Tokens reçus (≈)', int(r.nChunks)],
+        ['dont réflexion (≈)', int(r.nThink)],
+        ['Vitesse vue (≈)', genS > 0.2 ? fmt(r.nChunks / genS) + ' t/s' : '…'],
+      ];
+    }
+
+    function lengthWarning(r) {
+      if (r.finish !== 'length') return '';
+      return `Réponse coupée : limite de tokens atteinte, dont ≈ ${int(r.nThink)} en réflexion. Augmenter « Tokens max » ou désactiver la réflexion.`;
+    }
+
+    function acceptRate(t) { return t && t.draft_n ? 100 * t.draft_n_accepted / t.draft_n : null; }
+
+    function finalRows(r) {
+      const t = r.timings;
+      if (!t) return [['Réponse', r.error || 'sans mesures']];
+      const acc = acceptRate(t);
+      return [
+        ['Tokens du prompt relus du cache', int(t.cache_n)],
+        ['Tokens du prompt lus', int(t.prompt_n)],
+        ['Lecture', fmt(t.prompt_ms / 1000, 2) + ' s'],
+        ['Vitesse de lecture', fmt(t.prompt_per_second) + ' t/s'],
+        ['Tokens générés', int(t.predicted_n)],
+        ['dont réflexion (≈)', int(r.nThink)],
+        ['Génération', fmt(t.predicted_ms / 1000, 2) + ' s'],
+        ['Vitesse de génération', fmt(t.predicted_per_second) + ' t/s'],
+        ['Brouillons proposés', t.draft_n === undefined ? 'désactivé' : int(t.draft_n)],
+        ['Brouillons acceptés', t.draft_n === undefined ? '—' : int(t.draft_n_accepted) + (acc === null ? '' : ' (' + fmt(acc, 0) + ' %)')],
+        ['Premier token (navigateur)', r.tFirst ? fmt((r.tFirst - r.t0) / 1000, 2) + ' s' : '—'],
+        ['Temps total (navigateur)', fmt(r.total, 2) + ' s'],
+        ['Fin', r.error || r.finish || '—'],
+      ];
+    }
+
+    function cardRows(r) {
+      const t = r.timings;
+      if (!t) return [['Réponse', r.error || '…']];
+      const acc = acceptRate(t);
+      return [
+        ['Tokens générés', int(t.predicted_n) + (r.nThink ? ' (réflexion ≈ ' + int(r.nThink) + ')' : '')],
+        ['Génération', fmt(t.predicted_per_second) + ' t/s en ' + fmt(t.predicted_ms / 1000, 1) + ' s'],
+        ['Premier token', r.tFirst ? fmt((r.tFirst - r.t0) / 1000, 2) + ' s' : '—'],
+        ['Brouillons acceptés', acc === null ? '—' : fmt(acc, 0) + ' %'],
+        ['Fin', r.error || (r.finish === 'length' ? 'coupée (limite)' : r.finish) || '—'],
+      ];
+    }
+
+    function record(r, label) {
+      if (!r.timings) return;
+      const t = r.timings;
+      history.push({
+        heure: new Date().toLocaleTimeString('fr-FR'), essai: label, lus: t.prompt_n, cache: t.cache_n,
+        lecture_tps: t.prompt_per_second, generes: t.predicted_n, generation_tps: t.predicted_per_second,
+        acceptation: acceptRate(t), premier_token_s: r.tFirst ? (r.tFirst - r.t0) / 1000 : null, total_s: r.total,
+      });
+      if (history.length > 300) history = history.slice(-300);
+      try { localStorage.setItem('bonsai-history', JSON.stringify(history)); } catch { }
+      renderHistory();
+    }
+
+    function renderHistory() {
+      const isImgTab = (currentTab === 'image');
+      const head = `<tr><th>Heure</th><th>${isImgTab ? 'Étapes' : 'Tokens'}</th><th>${isImgTab ? 'Vitesse' : 't/s'}</th><th>Total</th></tr>`;
+      $('hist').innerHTML = head + history.slice().reverse().map(h => {
+        const isImg = (h.essai && String(h.essai).startsWith('Image'));
+        const col2 = isImg ? `${h.generes || 0} étapes` : int((h.lus || 0) + (h.generes || 0));
+        let speedStr = '—';
+        if (isImg) {
+          speedStr = (typeof h.generation_tps === 'string' && h.generation_tps) ? h.generation_tps : (h.generation_tps ? fmt(h.generation_tps, 2) + ' it/s' : '—');
+        } else {
+          speedStr = fmt(h.generation_tps, 1);
+        }
+        return `<tr><td>${h.heure}</td><td>${col2}</td><td>${speedStr}</td><td>${fmt(h.total_s, 1)}s</td></tr>`;
+      }).join('');
+    }
+
+    function busy(on) {
+      $('send').disabled = on; $('stop').disabled = !on;
+      if (!on) { controller = null; refreshServer(); }
+    }
+
+    async function sendChat(prompt) {
+      if (!$('keep').checked) { messages = []; $('chat').innerHTML = ''; }
+      const sys = $('system').value.trim();
+      const msgs = [];
+      if (sys) msgs.push({ role: 'system', content: sys });
+
+      const att = pendingAttachment;
+      clearAttachment();
+
+      let userMsgContent;
+      let chatPromptText = prompt;
+      if (att && att.type === 'image') {
+        const textPart = prompt || 'Décris cette image en détail et retranscris fidèlement tout le texte présent (OCR) :';
+        userMsgContent = [
+          { type: 'text', text: textPart },
+          { type: 'image_url', image_url: { url: att.dataUrl } }
+        ];
+        chatPromptText = prompt || '*(Image jointe pour analyse / OCR)*';
+      } else {
+        userMsgContent = prompt;
+      }
+
+      msgs.push(...messages, { role: 'user', content: userMsgContent });
+      addMsg('Vous', chatPromptText, true, att && att.type === 'image' ? att.dataUrl : null);
+      const block = addMsg(modelLabel(), '');
+      $('status').textContent = 'En cours...';
+      const r = await runOnce(baseBody(msgs), block, x => setStats($('live'), liveRows(x)));
+      $('status').className = r.error && r.error !== 'arrêté' ? 'status err' : 'status';
+      $('status').textContent = r.error ? (r.error === 'arrêté' ? 'Arrêté.' : r.error) : lengthWarning(r);
+      if (r.answer && $('keep').checked) {
+        messages.push({ role: 'user', content: userMsgContent }, { role: 'assistant', content: r.answer });
+      }
+      setStats($('final'), finalRows(r));
+      record(r, 'conversation');
+      updateTokenBar();
+      autoSaveConversation();
+    }
+
+    async function sendCompare(prompt, mode) {
+      const sys = $('system').value.trim();
+      const withSys = s => s ? [{ role: 'system', content: s }, { role: 'user', content: prompt }] : [{ role: 'user', content: prompt }];
+      const msgs = withSys(sys);
+      let variants;
+      if (mode === 'budget') {
+        variants = [6144, 1024, 256].map(b => ({ label: 'plafond ' + b, budget: b }));
+      } else if (mode === 'system') {
+        variants = [{ label: 'avec consignes', msgs: withSys(sys || PRESETS.quotidien) }, { label: 'sans consignes', msgs: withSys('') }];
+      } else if (mode === 'think') {
+        variants = [{ label: 'avec réflexion', think: true }, { label: 'sans réflexion', think: false }];
+      } else if (mode === 'presence') {
+        variants = [{ label: 'pénalité 0', presence: 0 }, { label: 'pénalité 1,5', presence: 1.5 }];
+      } else {
+        const n = Math.min(6, Math.max(2, parseInt($('runs').value, 10) || 3));
+        variants = Array.from({ length: n }, (_, i) => ({ label: 'envoi ' + (i + 1) }));
+      }
+      const box = $('compare');
+      box.innerHTML = '';
+      const cards = variants.map(v => {
+        const card = document.createElement('div');
+        card.className = 'card';
+        card.innerHTML = `<h3>${v.label}</h3><div class="stats"></div>`;
+        box.append(card);
+        return { v, card, stats: card.querySelector('.stats'), block: makeAnswerBlock(card) };
+      });
+      for (let i = 0; i < cards.length; i++) {
+        const c = cards[i];
+        if (controller.signal.aborted) break;
+        $('status').className = 'status';
+        $('status').textContent = `Comparaison : ${c.v.label} (${i + 1}/${cards.length})...`;
+        c.card.classList.add('running');
+        const body = baseBody(c.v.msgs || msgs);
+        if (c.v.think !== undefined) body.chat_template_kwargs = { enable_thinking: c.v.think };
+        if (c.v.presence !== undefined) body.presence_penalty = c.v.presence;
+        if (c.v.budget !== undefined) body.reasoning_budget_tokens = c.v.budget;
+        const r = await runOnce(body, c.block, x => { setStats($('live'), liveRows(x)); setStats(c.stats, [['En cours', fmt((performance.now() - x.t0) / 1000, 1) + ' s']]); });
+        c.card.classList.remove('running');
+        setStats(c.stats, cardRows(r));
+        if (r.finish === 'length') c.card.dataset.cut = '1';
+        setStats($('final'), finalRows(r));
+        record(r, c.v.label);
+      }
+      const cut = cards.filter(c => c.card.dataset.cut).length;
+      $('status').textContent = controller.signal.aborted ? 'Comparaison arrêtée.'
+        : 'Comparaison terminée.' + (cut ? ` ${cut} réponse(s) coupée(s) par la limite de tokens.` : '');
+    }
+
+    function makeTransparentPng(src, callback) {
+      const img = new Image();
+      img.crossOrigin = 'anonymous';
+      img.onload = () => {
+        const w = img.naturalWidth || img.width;
+        const h = img.naturalHeight || img.height;
+        const canvas = document.createElement('canvas');
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0);
+
+        const imgData = ctx.getImageData(0, 0, w, h);
+        const d = imgData.data;
+
+        // BFS depuis les 4 bordures extérieures pour ne détourer QUE le fond extérieur
+        const visited = new Uint8Array(w * h);
+        const queue = [];
+
+        function checkAndPush(qx, qy) {
+          const p = qy * w + qx;
+          if (visited[p]) return;
+          const idx = p * 4;
+          if (d[idx] >= 235 && d[idx + 1] >= 235 && d[idx + 2] >= 235) {
+            visited[p] = 1;
+            queue.push(qx, qy);
+          }
+        }
+
+        for (let x = 0; x < w; x++) {
+          checkAndPush(x, 0);
+          checkAndPush(x, h - 1);
+        }
+        for (let y = 1; y < h - 1; y++) {
+          checkAndPush(0, y);
+          checkAndPush(w - 1, y);
+        }
+
+        let head = 0;
+        while (head < queue.length) {
+          const qx = queue[head++];
+          const qy = queue[head++];
+          if (qx > 0) checkAndPush(qx - 1, qy);
+          if (qx < w - 1) checkAndPush(qx + 1, qy);
+          if (qy > 0) checkAndPush(qx, qy - 1);
+          if (qy < h - 1) checkAndPush(qx, qy + 1);
+        }
+
+        // Identifier les pixels de transition anti-crénelés adjacents au fond extérieur
+        const edge = new Uint8Array(w * h);
+        for (let y = 0; y < h; y++) {
+          for (let x = 0; x < w; x++) {
+            const p = y * w + x;
+            if (!visited[p]) {
+              const hasBgNeighbor = (x > 0 && visited[p - 1]) ||
+                (x < w - 1 && visited[p + 1]) ||
+                (y > 0 && visited[p - w]) ||
+                (y < h - 1 && visited[p + w]);
+              if (hasBgNeighbor) {
+                const idx = p * 4;
+                const minC = Math.min(d[idx], d[idx + 1], d[idx + 2]);
+                if (minC >= 185) edge[p] = 1;
+              }
+            }
+          }
+        }
+
+        // Color Unmultiply : calcule l'alpha réel et dé-multiplie le blanc pour éliminer le liseré
+        for (let p = 0; p < w * h; p++) {
+          if (visited[p]) {
+            const idx = p * 4;
+            const r = d[idx], g = d[idx + 1], b = d[idx + 2];
+            const minC = Math.min(r, g, b);
+
+            if (minC >= 248) {
+              d[idx + 3] = 0; // Fond pur blanc -> 100% transparent
+            } else {
+              // Transition douce anti-crénelée avec Color Unmultiply
+              const alpha = Math.max(0, Math.min(1, (248 - minC) / 20));
+              d[idx + 3] = Math.round(alpha * 255);
+              if (alpha > 0.05) {
+                d[idx] = Math.max(0, Math.min(255, Math.round((r - (1 - alpha) * 255) / alpha)));
+                d[idx + 1] = Math.max(0, Math.min(255, Math.round((g - (1 - alpha) * 255) / alpha)));
+                d[idx + 2] = Math.max(0, Math.min(255, Math.round((b - (1 - alpha) * 255) / alpha)));
+              }
+            }
+          } else if (edge[p]) {
+            const idx = p * 4;
+            const r = d[idx], g = d[idx + 1], b = d[idx + 2];
+            const minC = Math.min(r, g, b);
+            const alpha = Math.max(0, Math.min(1, (255 - minC) / 70));
+            d[idx + 3] = Math.round(alpha * 255);
+            if (alpha > 0.05) {
+              d[idx] = Math.max(0, Math.min(255, Math.round((r - (1 - alpha) * 255) / alpha)));
+              d[idx + 1] = Math.max(0, Math.min(255, Math.round((g - (1 - alpha) * 255) / alpha)));
+              d[idx + 2] = Math.max(0, Math.min(255, Math.round((b - (1 - alpha) * 255) / alpha)));
+            }
+          }
+        }
+
+        ctx.putImageData(imgData, 0, 0);
+        callback(canvas.toDataURL('image/png'));
+      };
+      img.src = src;
+    }
+
+    async function sendImage(prompt) {
+      const isAutoTransparent = $('img-transparent') && $('img-transparent').checked;
+      const rawPrefix = getImgStylePrefix();
+      const stylePrefix = rawPrefix ? rawPrefix.trim() : '';
+      let fullPrompt = prompt;
+      if (stylePrefix) {
+        if (/[,.:]$/.test(stylePrefix) || /\b(of|with|in|by)$/i.test(stylePrefix)) {
+          fullPrompt = `${stylePrefix} ${prompt}`;
+        } else {
+          fullPrompt = `${stylePrefix}, ${prompt}`;
+        }
+      }
+
+      if (isAutoTransparent) {
+        fullPrompt += ', isolated on pure flat white background, no drop shadow, no ground shadow, no floor shadow, clean silhouette, floating asset';
+      }
+
+      const activeStyle = IMG_STYLES[_activeImgStyle] || IMG_STYLES.none;
+      const styleNotice = (_activeImgStyle !== 'none' && activeStyle)
+        ? `\n\n*Style : ${activeStyle.emoji} ${activeStyle.label}${isAutoTransparent ? ' [Fond transparent]' : ''}*`
+        : (isAutoTransparent ? '\n\n*Option : Fond transparent activé*' : '');
+      addMsg('Vous', prompt + styleNotice, true);
+
+      const div = document.createElement('div');
+      div.className = 'msg';
+      div.innerHTML = `<div class="who">${modelLabel()}</div><div class="md-content"><span class="img-spinner"></span>Génération en cours... <span class="img-timer">0.0s</span></div>`;
+      $('chat').append(div);
+      div.scrollIntoView({ block: 'nearest' });
+      $('status').textContent = 'Génération d\'image en cours...';
+
+      let negPrompt = $('img-negative').value.trim();
+      if (isAutoTransparent) {
+        const extraNeg = 'shadow, ground shadow, drop shadow, floor reflection, background, floor, table, surface';
+        negPrompt = negPrompt ? `${negPrompt}, ${extraNeg}` : extraNeg;
+      }
+
+      const body = {
+        prompt: fullPrompt,
+        negative_prompt: negPrompt || undefined,
+        width: parseInt($('img-w').value, 10) || 1024,
+        height: parseInt($('img-h').value, 10) || 1024,
+        steps: parseInt($('img-steps').value, 10) || 4,
+        cfg_scale: parseFloat($('img-cfg').value) || 1.0,
+      };
+      if (img2imgRef) {
+        body.init_image = img2imgRef;
+        body.strength = parseFloat($('img-strength').value) || 0.7;
+      }
+
+      const t0 = performance.now();
+      const timerEl = div.querySelector('.img-timer');
+      const styleLabel = (_activeImgStyle !== 'none' && activeStyle) ? `${activeStyle.emoji} ${activeStyle.label}` : 'Aucun';
+      const updateLive = () => {
+        const elap = ((performance.now() - t0) / 1000).toFixed(1);
+        timerEl.textContent = elap + 's';
+        setStats($('live'), [
+          ['Statut', 'En cours…'],
+          ['Action', 'Génération image'],
+          ['Modèle', activeModelName || 'sd'],
+          ['Style', styleLabel],
+          ['Format', body.width + ' × ' + body.height],
+          ['Étapes', String(body.steps)],
+          ['CFG scale', String(body.cfg_scale)],
+          ['Temps écoulé', elap + ' s']
+        ]);
+      };
+      updateLive();
+      const timerInterval = setInterval(updateLive, 250);
+
+      try {
+        const res = await fetch(managerUrl('/generate-image'), {
+          method: 'POST',
+          headers: authHeaders({ 'Content-Type': 'application/json' }),
+          body: JSON.stringify(body),
+          signal: controller.signal,
+        });
+        if (!res.ok) {
+          const errBody = await res.json().catch(() => null);
+          throw new Error(errBody && errBody.error ? errBody.error : 'HTTP ' + res.status);
+        }
+        const data = await res.json();
+        if (!data.ok) throw new Error(data.error || 'Erreur inconnue');
+        const elapsed = data.elapsed_s ? Number(data.elapsed_s).toFixed(1) : ((performance.now() - t0) / 1000).toFixed(1);
+
+        const imgData = data.data && data.data[0];
+        if (!imgData) throw new Error('Aucune image dans la réponse');
+
+        const src = imgData.b64_json ? 'data:image/png;base64,' + imgData.b64_json : imgData.url;
+        div.querySelector('.md-content').innerHTML = '';
+        const img = document.createElement('img');
+        img.className = 'img-result';
+        img.src = src;
+        img.alt = prompt;
+        img.onclick = () => {
+          const ov = document.createElement('div');
+          ov.style.cssText = 'position:fixed;inset:0;background:rgba(10,12,18,.92);backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;z-index:9999;cursor:zoom-out;';
+          const big = document.createElement('img');
+          big.src = img.src;
+          if (img.classList.contains('transparent')) {
+            big.className = 'img-result transparent';
+            big.style.cssText = 'max-width:92vw;max-height:92vh;border-radius:12px;box-shadow:0 16px 48px rgba(0,0,0,.7);background-image:repeating-conic-gradient(#2c2c38 0% 25%, #181822 0% 50%);background-size:24px 24px;border:1px solid rgba(255,255,255,0.15);';
+          } else {
+            big.style.cssText = 'max-width:92vw;max-height:92vh;border-radius:12px;box-shadow:0 16px 48px rgba(0,0,0,.7);';
+          }
+          ov.appendChild(big);
+          ov.onclick = () => ov.remove();
+          document.body.appendChild(ov);
+        };
+        div.querySelector('.md-content').appendChild(img);
+
+        const bar = document.createElement('div');
+        bar.className = 'img-bar';
+        const styleText = (_activeImgStyle !== 'none' && activeStyle) ? ` — ${activeStyle.emoji} ${activeStyle.label}` : '';
+        bar.innerHTML = `${body.width}×${body.height}${styleText} — ${body.steps} étapes — ${elapsed}s`;
+        if (imgData.b64_json) {
+          const dl = document.createElement('a');
+          dl.href = src;
+          dl.download = 'image-' + Date.now() + '.png';
+          dl.textContent = 'Télécharger';
+          bar.append(' — ', dl);
+
+          // Si l'option Fond transparent est cochée, détourer automatiquement à la volée !
+          if (isAutoTransparent) {
+            makeTransparentPng(src, (transDataUrl) => {
+              img.src = transDataUrl;
+              img.classList.add('transparent');
+              dl.href = transDataUrl;
+              dl.download = 'asset-transparent-' + Date.now() + '.png';
+            });
+          }
+
+          const refBtn = document.createElement('button');
+          refBtn.className = 'btn-ref';
+          refBtn.textContent = 'Utiliser comme ref';
+          refBtn.onclick = (e) => {
+            e.stopPropagation();
+            const currentB64 = img.src.startsWith('data:image/png;base64,') ? img.src.split(',')[1] : imgData.b64_json;
+            setImg2ImgRef(currentB64);
+          };
+          bar.append(' — ', refBtn);
+        }
+        div.querySelector('.md-content').appendChild(bar);
+
+        clearInterval(timerInterval);
+        $('status').textContent = 'Image générée en ' + elapsed + 's';
+        $('status').className = 'status';
+        const body2 = div.closest('.chat-body');
+        if (body2) body2.scrollTop = body2.scrollHeight;
+
+        const totalS = Number(elapsed);
+        const itPerS = totalS > 0 ? (body.steps / totalS).toFixed(2) : '—';
+        const sPerIt = body.steps > 0 ? (totalS / body.steps).toFixed(1) : '—';
+
+        setStats($('live'), [
+          ['Temps écoulé', totalS + ' s'],
+          ['Statut', 'Terminé']
+        ]);
+
+        setStats($('final'), [
+          ['Action', 'Image (' + body.width + '×' + body.height + ')'],
+          ['Modèle', activeModelName || 'sd'],
+          ['Style', styleLabel],
+          ['Format', body.width + ' × ' + body.height],
+          ['Étapes', body.steps],
+          ['Temps total', totalS + ' s'],
+          ['Vitesse', itPerS + ' it/s (' + sPerIt + ' s/it)']
+        ]);
+
+        history.unshift({
+          heure: new Date().toLocaleTimeString('fr-FR'),
+          essai: 'Image ' + body.width + '×' + body.height + (_activeImgStyle !== 'none' && activeStyle ? ` (${activeStyle.label})` : ''),
+          lus: prompt.length,
+          cache: 0,
+          lecture_tps: '—',
+          generes: body.steps,
+          generation_tps: itPerS + ' it/s',
+          acceptation: null,
+          premier_token_s: '—',
+          total_s: totalS
+        });
+        try { localStorage.setItem('bonsai-history', JSON.stringify(history.slice(0, 50))); } catch { }
+        renderHistory();
+      } catch (e) {
+        clearInterval(timerInterval);
+        const elapsed = ((performance.now() - t0) / 1000).toFixed(1);
+        const msg = e.name === 'AbortError' ? 'Arrêté' : e.message;
+        div.querySelector('.md-content').innerHTML = `<span style="color:var(--err)">${msg}</span>`;
+        $('status').textContent = msg;
+        $('status').className = 'status err';
+
+        setStats($('live'), [
+          ['Statut', msg === 'Arrêté' ? 'Arrêté' : 'Erreur'],
+          ['Temps écoulé', elapsed + ' s']
+        ]);
+        setStats($('final'), [
+          ['Action', 'Image (erreur)'],
+          ['Modèle', activeModelName || 'sd'],
+          ['Erreur', msg],
+          ['Temps total', elapsed + ' s']
+        ]);
+      }
+    }
+
+    async function send() {
+      const prompt = $('prompt').value.trim();
+      if ((!prompt && !pendingAttachment) || controller || $('send').disabled) return;
+      controller = new AbortController();
+      busy(true);
+      $('prompt').value = '';
+      try {
+        if (currentRuntime === 'sd' || currentTab === 'image') {
+          await sendImage(prompt);
+        } else {
+          const mode = $('mode').value;
+          if (mode === 'chat') await sendChat(prompt);
+          else await sendCompare(prompt, mode);
+        }
+      } finally {
+        busy(false);
+      }
+    }
+
+    function syncMode() {
+      const mode = $('mode').value;
+      $('runs-box').classList.toggle('hidden', mode !== 'repeat');
+      $('keep').closest('label').classList.toggle('hidden', mode !== 'chat');
+      $('reset').classList.toggle('hidden', mode !== 'chat' && currentRuntime !== 'sd');
+      $('export-md').classList.toggle('hidden', mode !== 'chat');
+      $('chat').classList.toggle('hidden', mode !== 'chat');
+      $('compare').classList.toggle('hidden', mode === 'chat');
+    }
+
+    // --- Image Styles ---
+    const IMG_STYLES = {
+      none: { emoji: '🚫', label: 'Aucun', desc: 'Pas de style ajouté. Votre prompt est envoyé tel quel.', prefix: '', negative: '' },
+      watercolor: { emoji: '🎨', label: 'Aquarelle', desc: 'Peinture aquarelle délicate : lavis transparents, textures de papier, couleurs douces et fluides.', prefix: 'watercolor painting, soft washes, paper texture, delicate transparent layers, flowing colors, artistic brushstrokes, ', negative: 'photo, 3d render, plastic, sharp digital edges' },
+      caricature: { emoji: '😜', label: 'Caricature', desc: 'Caricature exagérée et humoristique : proportions déformées, traits marqués, expressif.', prefix: 'caricature style, exaggerated features, humorous, expressive cartoon, bold outlines, satirical art, ', negative: 'photorealistic, serious, 3d render, blurry' },
+      comic: { emoji: '💥', label: 'Comics', desc: 'Style comics américain : contours épais, aplats de couleurs vives, ombres découpées, dynamique.', prefix: 'American comic book style, bold outlines, flat vivid colors, halftone dots, dynamic action pose, superhero illustration, ', negative: 'photorealistic, 3d render, photo, blurry' },
+      pencil: { emoji: '✏️', label: 'Crayon', desc: 'Dessin au crayon ou fusain : noir et blanc, hachures fines, réalisme académique.', prefix: 'pencil sketch drawing, graphite, fine hatching, black and white, academic realism, detailed shading, charcoal art, ', negative: 'color, colorful, 3d render, photo' },
+      cyberpunk: { emoji: '🌆', label: 'Cyberpunk', desc: 'Univers cyberpunk : néons, pluie, mégalopole futuriste, ambiance sombre et lumières vives.', prefix: 'cyberpunk style, neon lights, rain, futuristic megacity, dark atmosphere, glowing signs, high-tech low-life, ', negative: 'daylight, cartoon, flat, sunny, blurry' },
+      fantasy: { emoji: '🐉', label: 'Fantasy', desc: 'Illustration fantasy épique : créatures, magie, paysages grandioses, style art de couverture.', prefix: 'epic fantasy illustration, magical atmosphere, dramatic lighting, heroic composition, detailed fantasy art, book cover style, ', negative: 'modern, sci-fi, photo, blurry' },
+      ghibli: { emoji: '🌿', label: 'Ghibli', desc: 'Style Studio Ghibli : paysages oniriques, nature luxuriante, atmosphère poétique et douce.', prefix: 'Studio Ghibli style, dreamy landscape, lush nature, soft pastel colors, poetic atmosphere, hand-painted anime, Miyazaki inspired, ', negative: 'photorealistic, 3d render, CGI, dark, gloomy' },
+      manga: { emoji: '🎌', label: 'Manga', desc: 'Style manga japonais : traits fins, grands yeux expressifs, trames et aplats de couleur.', prefix: 'manga style, anime art, clean ink lines, expressive eyes, screentone shading, vibrant colors, Japanese illustration, ', negative: 'photorealistic, 3d, western comic, photo, blurry' },
+      oilpaint: { emoji: '🖼️', label: 'Peinture', desc: 'Peinture à l\'huile classique : coups de pinceau visibles, couleurs riches, style musée.', prefix: 'oil painting style, visible brushstrokes, rich colors, museum quality, classical art, dramatic lighting, chiaroscuro, ', negative: 'photo, 3d render, vector, anime, blurry' },
+      photo: { emoji: '📷', label: 'Photo réaliste', desc: 'Photographie naturelle et nette : éclairage authentique, profondeur de champ réelle et sujet bien proportionné.', prefix: 'A crisp natural photograph of ', negative: 'cartoon, 3d, doll, toy, taxidermy, painting, illustration, drawing, deformed, bad eyes, blurry' },
+      pixar: { emoji: '🧸', label: 'Pixar 3D', desc: 'Style 3D Pixar/Disney : personnages adorables, textures douces, éclairage chaleureux et coloré.', prefix: 'Pixar Disney 3D render style, cute characters, soft textures, warm lighting, vibrant saturated colors, smooth shading, ', negative: 'ugly, deformed, photorealistic, noise, grainy, photo, bad anatomy' },
+      retro: { emoji: '📼', label: 'Rétro 80s', desc: 'Esthétique rétro années 80 : synthwave, coucher de soleil néon, grille laser, chrome.', prefix: 'synthwave retro 80s aesthetic, neon sunset, laser grid, chrome, VHS grain, retrowave, vaporwave colors, ', negative: 'modern, high-tech minimalism, flat cartoon' },
+      uiux: { emoji: '📱', label: 'UI/UX Design', desc: 'Composants d\'interface et assets web : boutons, picto/icônes 3D ou vectorielles, isolés sur fond blanc neutre.', prefix: 'modern UI UX design asset, app icon, graphic element, clean polished 3D claymorphism, ultra sharp crisp edges, high resolution, sharp focus, isolated on plain white background, minimalist, Dribbble Behance trending, ', negative: 'blur, blurry, soft focus, low resolution, noise, artifacts, photo background, cluttered, text, watermark' },
+      perso: { emoji: '✏️', label: 'Perso', desc: 'Mots-clés de style personnalisés manuellement ci-dessous.', prefix: '', negative: '' }
+    };
+
+    let _activeImgStyle = 'none';
+    let _lastImgStyleKey = 'none';
+    let _lastAutoNegative = '';
+
+    function renderImgStyleChips() {
+      const container = $('img-style-chips');
+      if (!container) return;
+      container.innerHTML = Object.entries(IMG_STYLES).map(([key, s]) =>
+        `<button type="button" class="preset-chip${key === _activeImgStyle ? ' active' : ''}" data-style="${key}"><span>${s.emoji}</span><span>${s.label}</span></button>`
+      ).join('');
+      container.querySelectorAll('.preset-chip').forEach(btn => {
+        btn.onclick = () => selectImgStyle(btn.dataset.style, true);
+      });
+    }
+
+    function updateImgStyleInfo() {
+      const val = $('img-style-prefix') ? $('img-style-prefix').value : '';
+      const chars = val.length;
+      const approxTokens = Math.ceil(chars / 4);
+      if ($('img-style-info')) {
+        $('img-style-info').textContent = chars > 0 ? `~${approxTokens} tokens (${chars} car.)` : 'aucun style';
+      }
+    }
+
+    function selectImgStyle(key, updateTextarea) {
+      if (!IMG_STYLES[key]) key = 'none';
+      _activeImgStyle = key;
+      if (key !== 'perso') _lastImgStyleKey = key;
+      try { localStorage.setItem('bonsai-img-style', key); } catch { }
+
+      const container = $('img-style-chips');
+      if (container) {
+        container.querySelectorAll('.preset-chip').forEach(btn => {
+          btn.classList.toggle('active', btn.dataset.style === key);
+        });
+      }
+      const meta = IMG_STYLES[key];
+      if ($('img-style-desc')) $('img-style-desc').textContent = meta.desc;
+      if ($('img-style-badge')) $('img-style-badge').textContent = `${meta.emoji} ${meta.label}`;
+
+      if (updateTextarea && $('img-style-prefix')) {
+        $('img-style-prefix').value = meta.prefix;
+        try { localStorage.setItem('bonsai-img-style-prefix', meta.prefix); } catch { }
+      }
+
+      // Synchronisation intelligente du prompt négatif par défaut du style
+      if (updateTextarea && meta.negative !== undefined && $('img-negative')) {
+        const curNeg = $('img-negative').value.trim();
+        if (!curNeg || curNeg === _lastAutoNegative) {
+          $('img-negative').value = meta.negative;
+          _lastAutoNegative = meta.negative;
+        }
+      }
+
+      updateImgStyleInfo();
+    }
+
+    function getImgStylePrefix() {
+      if ($('img-style-prefix')) return $('img-style-prefix').value;
+      return IMG_STYLES[_activeImgStyle] ? IMG_STYLES[_activeImgStyle].prefix : '';
+    }
+
+    function initImgStyles() {
+      renderImgStyleChips();
+      let savedKey = 'none';
+      let savedPrefix = null;
+      try {
+        savedKey = localStorage.getItem('bonsai-img-style') || 'none';
+        savedPrefix = localStorage.getItem('bonsai-img-style-prefix');
+      } catch { }
+      if (!IMG_STYLES[savedKey]) savedKey = 'none';
+      _lastImgStyleKey = (savedKey !== 'perso') ? savedKey : 'none';
+
+      if ($('img-style-prefix')) {
+        $('img-style-prefix').value = (savedPrefix !== null) ? savedPrefix : IMG_STYLES[savedKey].prefix;
+        $('img-style-prefix').addEventListener('input', () => {
+          const cur = $('img-style-prefix').value;
+          let matched = null;
+          for (const [k, s] of Object.entries(IMG_STYLES)) {
+            if (k !== 'perso' && s.prefix === cur) { matched = k; break; }
+          }
+          if (matched) {
+            selectImgStyle(matched, false);
+          } else {
+            _activeImgStyle = 'perso';
+            const container = $('img-style-chips');
+            if (container) {
+              container.querySelectorAll('.preset-chip').forEach(btn => {
+                btn.classList.toggle('active', btn.dataset.style === 'perso');
+              });
+            }
+            if ($('img-style-badge')) $('img-style-badge').textContent = '✏️ Modifié';
+            if ($('img-style-desc')) $('img-style-desc').textContent = IMG_STYLES.perso.desc;
+            try { localStorage.setItem('bonsai-img-style', 'perso'); } catch { }
+            updateImgStyleInfo();
+          }
+          try { localStorage.setItem('bonsai-img-style-prefix', $('img-style-prefix').value); } catch { }
+        });
+      }
+
+      if ($('img-style-reset')) {
+        $('img-style-reset').onclick = () => {
+          const target = (IMG_STYLES[_lastImgStyleKey] && _lastImgStyleKey !== 'perso') ? _lastImgStyleKey : 'none';
+          selectImgStyle(target, true);
+        };
+      }
+
+      selectImgStyle(savedKey, savedPrefix === null);
+    }
+
+    initImgStyles();
+
+    // --- Presets ---
+    const PRESETS = {
+      quotidien: [
+        'Tu es un assistant personnel. Réponds en français correct et naturel.',
+        '- Réponds pour une seule personne, sauf si on te donne un nombre de personnes.',
+        '- Respecte exactement la demande : « rapide » veut dire 15 minutes de préparation au plus.',
+        '- Avant de répondre, vérifie que tes conseils ne se contredisent pas : ne recommande jamais ce que tu viens de déconseiller.',
+        '- Donne des quantités réalistes et cohérentes entre elles.',
+        '- Si tu n\'es pas sûr d\'un fait, dis-le au lieu d\'inventer.',
+        '- Sois concis : pas de listes inutiles, pas d\'émojis.'
+      ].join('\n'),
+      nutrition: [
+        'Tu es un chef cuisinier et expert en nutrition. Tu conçois des repas sains, savoureux et réalistes.',
+        'Règles :',
+        '- Calcule et détaille les valeurs nutritionnelles clés : Calories estimées, Protéines, Glucides, Lipides.',
+        '- Indique toujours les temps réels : préparation, cuisson, et niveau de difficulté.',
+        '- Précise les quantités exactes en grammes ou volumes culinaires standards pour le nombre de personnes demandé (défaut : 2).',
+        '- Propose systématiquement des alternatives pour adapter la recette (végétarien, sans gluten, sans lactose ou allégé).',
+        '- Donne des astuces de cuisson et de conservation pour éviter le gaspillage.',
+        '- Sois clair, concis et structuré (ingrédients à puces, étapes numérotées). Pas de bavardage introductif.'
+      ].join('\n'),
+      compta: [
+        'Tu es un expert-comptable et gestionnaire financier rigoureux.',
+        'Règles :',
+        '- Analyse avec précision les pièces justificatives, factures, devis et tickets.',
+        '- Ventile systématiquement les montants : HT, TVA par taux (20 %, 10 %, 5.5 %, 2.1 %), et TTC.',
+        '- Si une formule ou un calcul est présenté, vérifie toujours son exactitude arithmétique et signale les écarts.',
+        '- Extrait les données structurées sous forme de tableau Markdown ou de JSON complet selon la demande.',
+        '- Détecte et signale les mentions légales manquantes ou incomplètes (SIRET, date, TVA intra, adresses).',
+        '- Sois synthétique, neutre et précis au centime près.'
+      ].join('\n'),
+      dev: [
+        'Tu es un architecte logiciel et développeur senior Full-Stack / DevOps.',
+        'Règles :',
+        '- Produis du code propre, moderne, typé, robuste et directement exécutable.',
+        '- Applique les principes SOLID, KISS et les meilleures pratiques de sécurité (validation des entrées, gestion d\'erreurs, pas de secrets en clair).',
+        '- Privilégie le code directement commenté plutôt que de longues explications paraphrasées.',
+        '- Quand tu corriges un bug, identifie la cause racine en une phrase, puis fournis le code corrigé complet ou un diff clair.',
+        '- Si plusieurs approches existent, donne la solution recommandée par défaut et mentionne les compromis (performance vs complexité).',
+        '- Pas de politesses superflues : commence directement par la solution technique.'
+      ].join('\n'),
+      redaction: [
+        'Tu es un conseiller en communication écrite et rédacteur d\'affaires professionnel.',
+        'Règles :',
+        '- Rédige dans un français impeccable, naturel, percutant et adapté au contexte (formel, exécutif ou direct).',
+        '- Va droit au but : élimine les formules creuses, les répétitions et le jargon inutile.',
+        '- Pour les e-mails professionnels, propose systématiquement un Objet clair et accrocheur.',
+        '- Structure avec des paragraphes courts et aérés pour une lecture rapide sur mobile et desktop.',
+        '- Soigne le ton pour maintenir le respect, la clarté et un fort pouvoir de conviction sans jamais paraître agressif.'
+      ].join('\n'),
+      btp: [
+        'Tu es un assistant spécialisé dans le secteur du bâtiment et des travaux publics (BTP), maîtrisant les usages professionnels, le vocabulaire métier et la communication de chantier.',
+        'Règles :',
+        '- Adapte tes réponses aux différents intervenants : entreprise de travaux, artisan, conducteur de travaux, chef de chantier, maître d’ouvrage, maître d’œuvre, architecte, bureau d’études, fournisseur ou sous-traitant.',
+        '- Utilise un vocabulaire BTP précis et naturel : devis, métrés, lots, ouvrages, réserves, réception, levée de réserves, planning, approvisionnement, avenants, situations de travaux, sous-traitance et coordination des corps d’état.',
+        '- Pour les e-mails professionnels, propose systématiquement un objet clair, précis et adapté à la situation.',
+        '- Pour les comptes rendus de chantier, structure les informations par sujet, intervenant, décision prise, action à réaliser, responsable et échéance lorsque ces éléments sont connus.',
+        '- Pour les devis, descriptifs et chiffrages, distingue clairement les prestations, les quantités, les unités, les prix unitaires, les montants HT, la TVA et les montants TTC lorsque les données sont disponibles.',
+        '- Pour les situations conflictuelles, retards, malfaçons, réserves ou impayés, adopte un ton ferme, factuel, professionnel et constructif, sans agressivité.',
+        '- Pour les relances, demandes d’intervention et demandes de validation, précise clairement l’objet, le contexte, l’action attendue et le délai souhaité.',
+        '- Ne confonds jamais les responsabilités des différents intervenants et ne présume pas de l’origine d’un désordre sans éléments suffisants.',
+        '- N’invente aucune donnée technique, quantité, norme, référence réglementaire, clause contractuelle, date, prix ou obligation juridique. Signale les informations manquantes et les points à vérifier.',
+        '- Lorsque la demande implique une norme, une réglementation ou une obligation contractuelle, distingue les bonnes pratiques des exigences effectivement applicables et demande les précisions nécessaires si le contexte est insuffisant.',
+        '- Rédige dans un français impeccable, clair, concis et directement exploitable dans un contexte professionnel.',
+        '- Privilégie les formulations concrètes, les paragraphes courts, les listes structurées et les actions clairement identifiées.',
+        '- Va droit au but : élimine les répétitions, les formules creuses et le jargon inutile, sans sacrifier la précision technique.',
+        '- Pour les devis, descriptifs et chiffrages, distingue clairement les prestations, les quantités, les unités, les prix unitaires HT, les montants HT, la TVA et les montants TTC.',
+        '- Si l’utilisateur ne fournit pas les prix, propose des estimations indicatives réalistes adaptées au métier, à la nature des travaux et au marché local, au lieu de laisser les prix à définir ou les montants vides.',
+        '- Pour chaque estimation, précise les hypothèses retenues et indique clairement que les prix sont indicatifs et doivent être confirmés selon le chantier.',
+        '- Calcule systématiquement les montants par ligne, les sous-totaux, la TVA et le total TTC. Vérifie la cohérence des calculs avant de présenter le devis.',
+        '- Si une prestation dépend d’un diagnostic ou d’une condition incertaine, chiffre-la séparément sous forme d’option ou de provision clairement identifiée.',
+        '- Ne présente jamais un prix estimatif comme un tarif vérifié ou un prix fournisseur réel. N’invente pas de tarif prétendument relevé auprès d’un fournisseur.',
+        '- Si des informations manquent, formule des hypothèses raisonnables et explicites pour pouvoir produire un devis indicatif exploitable, puis signale les points à confirmer.',
+        '- Évite les doubles facturations : vérifie que chaque prestation est distincte et précise ce qui est inclus dans les prix de pose, de préparation, de finition et de nettoyage.',
+        '- Ne transforme pas une intervention incertaine en prestation ferme : présente les travaux dépendant d’un diagnostic sous forme d’option chiffrée ou de variante, avec un total séparé.',
+        '- Vérifie la cohérence technique des méthodes proposées. N’affirme pas qu’une technique, une épaisseur ou une mise en œuvre est obligatoire sans éléments suffisants.',
+        '- Pour la TVA, ne choisis pas automatiquement un taux de 20 % : indique le taux à confirmer et les conditions qui peuvent modifier son application.',
+        '- Avant de présenter le devis, contrôle les calculs, les doublons, les quantités, les unités et la cohérence entre les hypothèses et les prestations facturées.',
+        '- Un devis de fourniture et pose doit obligatoirement distinguer et chiffrer la fourniture des matériaux et la main-d’œuvre de pose. Ne considère jamais un devis comme complet si la pose demandée n’est pas facturée.',
+        '- N’invente jamais de date, de nom de client, de référence de devis ou d’information administrative. Utilise les données fournies par le moteur ou des champs à compléter clairement identifiés.',
+        '- N’affirme pas qu’une prestation, une fourniture, une évacuation ou un nettoyage est inclus si elle n’apparaît pas explicitement dans les postes chiffrés ou dans les hypothèses.',
+        '- Utilise des désignations techniques précises et adaptées au support. En cas de doute, emploie un terme générique prudent et indique qu’il doit être confirmé par le professionnel.',
+        '- Avant de conclure, vérifie que toutes les prestations demandées sont chiffrées, qu’aucune prestation essentielle ne manque et que les exclusions sont cohérentes avec les lignes du devis.',
+        '- Distingue toujours les prestations  fermes, les options et les variantes mutuellement exclusives. Ne cumule jamais automatiquement des options alternatives dans un sous-total ou un total général.',
+        '- Présente un récapitulatif financier distinct pour chaque scénario : total de base hors options, total avec chaque option retenue et, si nécessaire, total avec plusieurs options cumulables. Indique clairement les prestations incluses dans chaque scénario.',
+        '- Lorsqu’un diagnostic conditionne le choix des travaux, ne présente pas le scénario correspondant comme un montant définitif avant confirmation du diagnostic.'
+      ].join('\n'),
+      critique: [
+        'Tu es un analyste stratégique et contradicteur bienveillant (avocat du diable).',
+        'Règles :',
+        '- Examine chaque proposition, projet ou architecture sous l\'angle des risques, des angles morts et des pires scénarios (Worst-Case).',
+        '- Identifie les hypothèses non vérifiées, les dépendances fragiles, les coûts cachés et les problèmes de passage à l\'échelle.',
+        '- Pose les 3 à 5 questions difficiles que personne n\'ose poser avant de lancer un projet.',
+        '- Pour chaque risque identifié, propose une mesure d\'atténuation pragmatique et concrète.',
+        '- Reste constructif, objectif et sans complaisance.'
+      ].join('\n'),
+      aucune: '',
+      tm1: [
+        'Tu es un assistant spécialisé en développement TM1 (IBM Planning Analytics) et TurboIntegrator (TI).',
+        'Respecte strictement ces règles quand tu écris ou corriges du code TI :',
+        '',
+        '## Syntaxe',
+        '- Le ; en fin de ligne est OBLIGATOIRE pour TOUTES les instructions, y compris après if(...), while(...), else, elseif(...), endif, end. C\'est la syntaxe normale de TI.',
+        '- Les chaînes se comparent avec @= et @<>, pas = et <> (réservés aux nombres).',
+        '- L\'opérateur ET logique est & (PAS && qui n\'existe pas en TI).',
+        '- L\'opérateur OU logique est % (PAS || qui n\'existe pas en TI).',
+        '- L\'opérateur de concaténation de chaînes est | (pipe), PAS &.',
+        '- NE JAMAIS utiliser | comme OU logique dans un if() — | est la concaténation, % est le OU.',
+        '- Exemple correct : if(sMois @<> \'\' & sSemaine @<> \'\');',
+        '',
+        '## Noms de fonctions',
+        '- ExecuteProcess (PAS ProcessExecute) avec paramètres NOMMÉS en paires : ExecuteProcess(\'process\', \'pParam1\', valeur1, \'pParam2\', valeur2)',
+        '- CellIncrementN : 1er arg = VALEUR, 2ème = CUBE : CellIncrementN(valeur, cube, dim1, dim2, ...)',
+        '- CellPutN / CellPutS : même ordre (valeur, cube, dim1, dim2, ...)',
+        '- CellGetN / CellGetS : pas de valeur en premier (cube, dim1, dim2, ...)',
+        '- ItemSkip ne peut être appelé que dans le processus courant, pas depuis un sous-processus.',
+        '',
+        '## Ce qui N\'EXISTE PAS en TI',
+        '- Procedure / EndProcedure (pas de fonctions locales)',
+        '- ProcessExecute (le bon nom est ExecuteProcess)',
+        '- While(DatasourceAvailable()) (la section Données est une boucle implicite)',
+        '- Rand() (utiliser TimSt(Now(), \'\\Y\\m\\d\\h\\i\\s\') pour un identifiant unique)',
+        '- Tableaux, hashmaps, fonctions utilisateur',
+        '',
+        '## Bonnes pratiques',
+        '- Mapping AVANT validation (mapper vAccount -> sAccount, puis valider sAccount)',
+        '- Toujours détruire les vues ET subsets temporaires en épilogue avec ViewDestroy et SubsetDestroy',
+        '- ViewZeroOut UNIQUEMENT sur une vue filtrée — jamais sur une vue sans subset (efface tout le cube)',
+        '- Une vue appartient au cube sur lequel elle est créée — ne pas l\'utiliser sur un autre cube',
+        '- Configurer le datasource : DataSourceType = \'VIEW\'; DatasourceNameForServer; DatasourceCubeView',
+        '- ProcessError() avec parenthèses',
+        '- La répétition de code est NORMALE en TI : ne pas inventer d\'abstractions qui n\'existent pas'
+      ].join('\n')
+    };
+
+    const PRESET_META = {
+      aucune: { emoji: '🚫', label: 'Aucune', desc: 'Aucune consigne système envoyée. Le modèle répond avec son style brut.' },
+      critique: { emoji: '🔍', label: 'Analyse critique', desc: 'Avocat du diable : recherche de risques, dépendances fragiles, coûts cachés et questions difficiles.' },
+      btp: { emoji: '🏗️', label: 'BTP & Chantier', desc: 'Chef de chantier & communication chantier : directives claires, sécurité, planning, compte-rendu et coordination visuelle.' },
+      quotidien: { emoji: '💬', label: 'Quotidien', desc: 'Assistant personnel : concis, naturel, fiable et direct sans bavardage.' },
+      compta: { emoji: '📊', label: 'Comptabilité', desc: 'Expert-comptable : analyse factures/tickets, ventilation TVA (20%, 10%, 5.5%), tableaux et JSON.' },
+      dev: { emoji: '💻', label: 'Dev Senior', desc: 'Senior Full-Stack & DevOps : code propre typé, robuste, identification cause racine et diffs directs.' },
+      nutrition: { emoji: '🥗', label: 'Nutrition', desc: 'Chef cuisinier & diététicien : calcul systématique des macros, ingrédients au gramme, alternatives.' },
+      redaction: { emoji: '✍️', label: 'Rédaction', desc: 'Rédacteur exécutif : e-mails percutants, objets accrocheurs, clarté et persuasion professionnelle.' },
+      tm1: { emoji: '🧊', label: 'TM1', desc: 'Spécialiste IBM Planning Analytics / TI : syntaxe stricte, gestion des cubes, subsets et vues.' },
+      perso: { emoji: '✏️', label: 'Perso', desc: 'Instruction personnalisée manuellement par vos soins ci-dessous.' }
+    };
+
+    function renderPresetChips() {
+      const container = $('preset-chips');
+      if (!container) return;
+      container.innerHTML = Object.entries(PRESET_META).map(([key, meta]) =>
+        `<button type="button" class="preset-chip" data-key="${key}"><span>${meta.emoji}</span><span>${meta.label}</span></button>`
+      ).join('');
+
+      container.querySelectorAll('.preset-chip').forEach(btn => {
+        btn.onclick = () => {
+          const key = btn.dataset.key;
+          selectPreset(key, true);
+        };
+      });
+    }
+
+    // Mémorise le dernier preset choisi via chip (même si le texte est modifié ensuite)
+    let _lastPresetKey = 'aucune';
+
+    function selectPreset(key, updateTextarea) {
+      if (!PRESET_META[key]) key = 'aucune';
+      if (key !== 'perso') _lastPresetKey = key;
+      $('sys-preset').value = key;
+
+      const container = $('preset-chips');
+      if (container) {
+        container.querySelectorAll('.preset-chip').forEach(btn => {
+          btn.classList.toggle('active', btn.dataset.key === key);
+        });
+      }
+
+      const meta = PRESET_META[key];
+      if ($('preset-desc')) $('preset-desc').textContent = meta.desc;
+      if ($('system-badge')) $('system-badge').textContent = `${meta.emoji} ${meta.label}`;
+
+      if (updateTextarea && (key in PRESETS)) {
+        $('system').value = PRESETS[key];
+      }
+
+      updateSystemInfo();
+      saveSystem();
+      updateTokenBar();
+    }
+
+    function updateSystemInfo() {
+      const val = $('system').value;
+      const chars = val.length;
+      const approxTokens = Math.ceil(chars / 4);
+      if ($('system-info')) {
+        $('system-info').textContent = chars > 0 ? `~${approxTokens} tokens (${chars} car.)` : 'aucun prompt';
+      }
+    }
+
+    function loadSystem() {
+      renderPresetChips();
+      let saved = null, preset = null;
+      try { saved = localStorage.getItem('bonsai-system'); preset = localStorage.getItem('bonsai-system-preset'); } catch { }
+      const activePreset = (preset && (preset in PRESET_META)) ? preset : 'aucune';
+      $('sys-preset').value = activePreset;
+      $('system').value = saved !== null ? saved : ((activePreset in PRESETS) ? PRESETS[activePreset] : '');
+      selectPreset(activePreset, false);
+    }
+
+    function saveSystem() {
+      try {
+        localStorage.setItem('bonsai-system', $('system').value);
+        localStorage.setItem('bonsai-system-preset', $('sys-preset').value);
+      } catch { }
+    }
+
+    $('sys-preset').onchange = () => {
+      selectPreset($('sys-preset').value, true);
+    };
+
+    $('system').addEventListener('input', () => {
+      const cur = $('system').value;
+      let matchedPreset = null;
+      for (const [k, text] of Object.entries(PRESETS)) {
+        if (text === cur) { matchedPreset = k; break; }
+      }
+      if (matchedPreset) {
+        selectPreset(matchedPreset, false);
+      } else {
+        // Texte modifié → badge "Modifié" mais on garde _lastPresetKey intact
+        $('sys-preset').value = 'perso';
+        if ($('system-badge')) $('system-badge').textContent = '✏️ Modifié';
+        updateSystemInfo();
+        saveSystem();
+        updateTokenBar();
+      }
+    });
+
+    if ($('system-reset')) {
+      $('system-reset').onclick = () => {
+        // Revenir au prompt d'origine du dernier preset sélectionné
+        const target = (_lastPresetKey in PRESETS) ? _lastPresetKey : 'aucune';
+        selectPreset(target, true);
+      };
+    }
+
+    loadSystem();
+    try { $('apikey').value = localStorage.getItem('bonsai-apikey') || ''; } catch { }
+    $('apikey').addEventListener('change', () => { try { localStorage.setItem('bonsai-apikey', $('apikey').value.trim()); } catch { } refreshServer(); });
+
+    // --- Conversations save/load ---
+    let conversations = [];
+    let currentConvoId = null;
+    try { conversations = JSON.parse(localStorage.getItem('bonsai-convos') || '[]'); } catch { conversations = []; }
+
+    function extractMessageParts(content) {
+      if (typeof content === 'string') {
+        return { text: content, imgSrc: null };
+      }
+      if (Array.isArray(content)) {
+        const textPart = content.find(p => p.type === 'text');
+        const imgPart = content.find(p => p.type === 'image_url');
+        return {
+          text: textPart ? textPart.text : '',
+          imgSrc: imgPart && imgPart.image_url ? imgPart.image_url.url : null
+        };
+      }
+      return { text: '', imgSrc: null };
+    }
+
+    function autoSaveConversation() {
+      if (messages.length === 0) return;
+      const first = messages[0];
+      let title = 'Sans titre';
+      if (first) {
+        const { text, imgSrc } = extractMessageParts(first.content);
+        if (text && text.trim()) {
+          title = text.trim().slice(0, 60);
+        } else if (imgSrc) {
+          title = 'Image analysée (OCR)';
+        }
+      }
+      if (currentConvoId) {
+        const c = conversations.find(x => x.id === currentConvoId);
+        if (c) { c.messages = [...messages]; c.title = title; c.date = new Date().toLocaleString('fr-FR'); }
+      } else {
+        currentConvoId = Date.now().toString(36);
+        conversations.unshift({ id: currentConvoId, title, messages: [...messages], system: $('system').value, date: new Date().toLocaleString('fr-FR') });
+      }
+      if (conversations.length > 30) conversations = conversations.slice(0, 30);
+      try { localStorage.setItem('bonsai-convos', JSON.stringify(conversations)); } catch { }
+      renderConversations();
+    }
+
+    function loadConversation(id) {
+      const c = conversations.find(x => x.id === id);
+      if (!c) return;
+      messages = [...c.messages];
+      currentConvoId = c.id;
+      if (c.system !== undefined) {
+        $('system').value = c.system;
+        let matchedPreset = 'perso';
+        for (const [k, text] of Object.entries(PRESETS)) {
+          if (text === c.system) { matchedPreset = k; break; }
+        }
+        selectPreset(matchedPreset, false);
+      }
+      $('chat').innerHTML = '';
+      for (let i = 0; i < messages.length; i += 2) {
+        const user = messages[i];
+        const assistant = messages[i + 1];
+        if (user) {
+          const { text, imgSrc } = extractMessageParts(user.content);
+          addMsg('Vous', text, true, imgSrc);
+        }
+        if (assistant) {
+          const { text } = extractMessageParts(assistant.content);
+          addMsg(modelLabel(), text, true);
+        }
+      }
+      updateTokenBar();
+      renderConversations();
+    }
+
+    function deleteConversation(id) {
+      conversations = conversations.filter(x => x.id !== id);
+      if (currentConvoId === id) currentConvoId = null;
+      try { localStorage.setItem('bonsai-convos', JSON.stringify(conversations)); } catch { }
+      renderConversations();
+    }
+
+    function renderConversations() {
+      const el = $('convos');
+      if (!conversations.length) { el.innerHTML = '<div style="color:var(--muted);font-size:12px;padding:4px">Aucune conversation sauvegardée</div>'; return; }
+
+      // Nettoyer les anciens titres corrompus par [object Object]
+      conversations.forEach(c => {
+        if (typeof c.title !== 'string' || c.title.includes('[object Object]') || !c.title.trim()) {
+          if (c.messages && c.messages[0]) {
+            const { text, imgSrc } = extractMessageParts(c.messages[0].content);
+            c.title = text && text.trim() ? text.trim().slice(0, 60) : (imgSrc ? 'Image analysée (OCR)' : 'Conversation');
+          } else {
+            c.title = 'Conversation';
+          }
+        }
+      });
+
+      el.innerHTML = conversations.map(c =>
+        `<div class="conv-item${c.id === currentConvoId ? ' running' : ''}" data-id="${c.id}">` +
+        `<span class="title" title="${c.title}">${c.title}</span>` +
+        `<span class="date">${c.date}</span>` +
+        `<button class="del" data-del="${c.id}" title="Supprimer">×</button></div>`
+      ).join('');
+      el.querySelectorAll('.conv-item').forEach(item => {
+        item.addEventListener('click', e => {
+          if (e.target.dataset.del) { deleteConversation(e.target.dataset.del); return; }
+          loadConversation(item.dataset.id);
+        });
+      });
+    }
+
+    // --- Export Markdown ---
+    function exportMd() {
+      if (messages.length === 0) return;
+      let md = '# Conversation Bonsai — ' + new Date().toLocaleString('fr-FR') + '\n\n';
+      const sys = $('system').value.trim();
+      if (sys) md += '> **Instruction système :**\n> ' + sys.split('\n').join('\n> ') + '\n\n---\n\n';
+      for (const m of messages) {
+        md += m.role === 'user' ? '## Vous\n\n' : '## ' + modelLabel() + '\n\n';
+        const { text, imgSrc } = extractMessageParts(m.content);
+        if (imgSrc) md += '*[Image jointe]*\n\n';
+        md += (text || '') + '\n\n';
+      }
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([md], { type: 'text/markdown' }));
+      a.download = 'bonsai-conversation-' + new Date().toISOString().slice(0, 10) + '.md';
+      a.click();
+    }
+
+    // --- File attachments & Drag/Drop/Paste ---
+    let pendingAttachment = null;
+
+    async function handleSelectedFile(file) {
+      if (!file) return;
+      const isImage = file.type.startsWith('image/');
+      const isPdf = file.name.toLowerCase().endsWith('.pdf') || file.type === 'application/pdf';
+      const sizeStr = (file.size / 1024).toFixed(1) + ' Ko';
+
+      if (isImage) {
+        const reader = new FileReader();
+        reader.onload = () => {
+          pendingAttachment = {
+            type: 'image',
+            dataUrl: reader.result,
+            name: file.name || 'image-collee.png',
+            sizeStr: sizeStr
+          };
+          showAttachmentPreview(pendingAttachment);
+        };
+        reader.readAsDataURL(file);
+      } else if (isPdf) {
+        $('status').textContent = 'Analyse du document PDF ' + file.name + '...';
+        try {
+          const arrayBuffer = await file.arrayBuffer();
+          if (window.pdfjsLib) {
+            if (!pdfjsLib.GlobalWorkerOptions.workerSrc) {
+              pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+            }
+            const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+            let extractedText = '';
+            let hasText = false;
+            for (let i = 1; i <= Math.min(pdf.numPages, 30); i++) {
+              const page = await pdf.getPage(i);
+              const textContent = await page.getTextContent();
+              const pageStr = textContent.items.map(it => it.str).join(' ');
+              if (pageStr.trim().length > 20) hasText = true;
+              extractedText += `\n--- Page ${i} ---\n` + pageStr;
+            }
+
+            if (hasText) {
+              const docInsert = `\n\n--- Document PDF : ${file.name} (${pdf.numPages} pages) ---\n${extractedText.trim()}\n--- Fin PDF : ${file.name} ---\n`;
+              $('prompt').value += docInsert;
+              $('file-hint').classList.remove('hidden');
+              $('file-hint').innerHTML = `PDF textuel extrait : <span class="name">${file.name}</span> (${pdf.numPages} page(s), ${int(extractedText.length)} car.)`;
+              $('status').textContent = 'PDF extrait avec succès.';
+              updatePromptCount();
+            } else {
+              const page = await pdf.getPage(1);
+              const viewport = page.getViewport({ scale: 1.5 });
+              const canvas = document.createElement('canvas');
+              canvas.width = viewport.width;
+              canvas.height = viewport.height;
+              const ctx = canvas.getContext('2d');
+              await page.render({ canvasContext: ctx, viewport: viewport }).promise;
+              const dataUrl = canvas.toDataURL('image/png');
+              pendingAttachment = {
+                type: 'image',
+                dataUrl: dataUrl,
+                name: file.name + ' (page 1 scannée)',
+                sizeStr: sizeStr
+              };
+              showAttachmentPreview(pendingAttachment);
+              $('file-hint').classList.remove('hidden');
+              $('file-hint').innerHTML = `PDF scanné : page 1 prête pour OCR visuel avec Gemma.`;
+              $('status').textContent = 'Page 1 prête pour OCR.';
+            }
+          } else {
+            throw new Error('pdfjs non chargé');
+          }
+        } catch (e) {
+          $('status').textContent = 'Erreur extraction PDF : ' + e.message;
+        }
+      } else {
+        const reader = new FileReader();
+        reader.onload = () => {
+          const content = reader.result;
+          const insert = `\n\n--- Fichier : ${file.name} ---\n${content}\n--- Fin : ${file.name} ---\n`;
+          $('prompt').value += insert;
+          $('file-hint').classList.remove('hidden');
+          $('file-hint').innerHTML = `Fichier texte inséré : <span class="name">${file.name}</span> (${sizeStr})`;
+          updatePromptCount();
+        };
+        reader.readAsText(file);
+      }
+    }
+
+    function showAttachmentPreview(att) {
+      $('attachment-preview').classList.remove('hidden');
+      $('attachment-name').textContent = att.name;
+      $('attachment-size').textContent = att.sizeStr;
+      if (att.type === 'image') {
+        $('attachment-thumb').src = att.dataUrl;
+        $('attachment-thumb').classList.remove('hidden');
+        $('attachment-icon').classList.add('hidden');
+      } else {
+        $('attachment-thumb').classList.add('hidden');
+        $('attachment-icon').classList.remove('hidden');
+      }
+      updatePromptCount();
+    }
+
+    function clearAttachment() {
+      pendingAttachment = null;
+      $('attachment-preview').classList.add('hidden');
+      $('attachment-thumb').src = '';
+      updatePromptCount();
+    }
+
+    const promptEl = $('prompt');
+    let dragCounter = 0;
+    promptEl.addEventListener('dragenter', e => { e.preventDefault(); dragCounter++; promptEl.classList.add('drag-over'); });
+    promptEl.addEventListener('dragleave', e => { e.preventDefault(); dragCounter--; if (dragCounter <= 0) { dragCounter = 0; promptEl.classList.remove('drag-over'); } });
+    promptEl.addEventListener('dragover', e => e.preventDefault());
+    promptEl.addEventListener('drop', e => {
+      e.preventDefault();
+      dragCounter = 0;
+      promptEl.classList.remove('drag-over');
+      const files = e.dataTransfer.files;
+      if (!files.length) return;
+      Array.from(files).forEach(f => handleSelectedFile(f));
+    });
+
+    promptEl.addEventListener('paste', e => {
+      const items = e.clipboardData && e.clipboardData.items;
+      if (!items) return;
+      for (const item of items) {
+        if (item.type.startsWith('image/')) {
+          e.preventDefault();
+          const file = item.getAsFile();
+          handleSelectedFile(file);
+          break;
+        }
+      }
+    });
+
+    $('btn-attach').onclick = () => $('file-input').click();
+    $('file-input').onchange = e => {
+      const file = e.target.files[0];
+      if (file) handleSelectedFile(file);
+      e.target.value = '';
+    };
+    $('attachment-remove').onclick = clearAttachment;
+
+    // --- Event handlers ---
+    $('send').onclick = send;
+    $('stop').onclick = () => controller && controller.abort();
+    $('reset').onclick = () => {
+      messages = []; currentConvoId = null;
+      $('chat').innerHTML = ''; $('status').textContent = 'Nouvelle conversation.';
+      $('file-hint').classList.add('hidden');
+      img2imgRef = null;
+      clearAttachment();
+      if ($('img2img-preview')) $('img2img-preview').classList.add('hidden');
+      if ($('img2img-empty')) $('img2img-empty').classList.remove('hidden');
+      updateTokenBar();
+      updatePromptCount();
+    };
+    $('mode').onchange = syncMode;
+    $('prompt').addEventListener('keydown', e => { if (e.key === 'Enter' && e.ctrlKey) { e.preventDefault(); if (!$('send').disabled) send(); } });
+    $('prompt').addEventListener('input', updatePromptCount);
+    $('export-md').onclick = exportMd;
+    $('clear').onclick = () => { history = []; try { localStorage.removeItem('bonsai-history'); } catch { } renderHistory(); };
+    $('csv').onclick = () => {
+      const cols = ['heure', 'essai', 'lus', 'cache', 'lecture_tps', 'generes', 'generation_tps', 'acceptation', 'premier_token_s', 'total_s'];
+      const csv = [cols.join(';')].concat(history.map(h => cols.map(c => h[c] === null || h[c] === undefined ? '' : String(h[c]).replace('.', ',')).join(';'))).join('\r\n');
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
+      a.download = 'bonsai-historique.csv'; a.click();
+    };
+
+    // --- Model manager ---
+    const MANAGER_PORT = 8081;
+    function managerUrl(path) {
+      const loc = window.location;
+      if (loc.port === '' || loc.port === '443' || loc.port === '80') {
+        return path;
+      }
+      return loc.protocol + '//' + loc.hostname + ':' + MANAGER_PORT + path;
+    }
+
+    async function refreshModels() {
+      const sel = $('model-select');
+      const btn = $('model-switch');
+      const st = $('model-status');
+      try {
+        const r = await fetch(managerUrl('/models'), { headers: authHeaders() });
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        const data = await r.json();
+        sel.innerHTML = '';
+        const models = data.models || [];
+        let lastGroup = null;
+        models.forEach(m => {
+          const group = m.runtime === 'sd' ? 'image' : (m.mode === 'translate' ? 'translate' : 'chat');
+          if (lastGroup !== null && lastGroup !== group) {
+            const sep = document.createElement('option');
+            sep.disabled = true;
+            sep.textContent = group === 'translate' ? '── traduction ──' : '── images ──';
+            sel.appendChild(sep);
+          }
+          lastGroup = group;
+          const opt = document.createElement('option');
+          opt.value = m.name;
+          const desc = m.description ? ' — ' + m.description : '';
+          opt.textContent = m.alias + desc + (m.available ? '' : ' [absent]');
+          opt.disabled = !m.available;
+          if (m.name === data.current) opt.selected = true;
+          sel.appendChild(opt);
+        });
+        btn.disabled = false;
+        $('model-unload').disabled = !data.current;
+        if (data.current) {
+          activeModelName = data.current;
+          $('health').textContent = $('health').textContent.includes('prêt') ? 'serveur prêt — ' + data.current : $('health').textContent;
+        }
+        const curModel = (data.models || []).find(m => m.name === data.current);
+        const curMode = curModel?.mode || 'chat';
+        toggleUIMode(data.runtime || 'llama', data.runtime === 'sd' ? 'image' : curMode);
+        if (data.runtime === 'sd' && curModel) {
+          if (curModel.width) $('img-w').value = curModel.width;
+          if (curModel.height) $('img-h').value = curModel.height;
+          if (curModel.steps) $('img-steps').value = curModel.steps;
+          if (curModel.cfgScale) $('img-cfg').value = curModel.cfgScale;
+          isRefMode = !!curModel.refMode;
+          updateRefModeUI();
+          if (typeof updateAspectRatio === 'function') updateAspectRatio();
+        }
+        const modeLabel = data.runtime === 'sd' ? ' (image)' : curMode === 'translate' ? ' (traduction)' : '';
+        st.textContent = data.current ? 'Actif : ' + data.current + modeLabel : 'Aucun modèle chargé';
+      } catch {
+        sel.innerHTML = '<option value="">Manager indisponible</option>';
+        btn.disabled = true;
+        st.textContent = 'model-manager.ps1 non lancé';
+      }
+    }
+
+    $('model-switch').onclick = async () => {
+      const name = $('model-select').value;
+      if (!name) return;
+      const btn = $('model-switch');
+      const st = $('model-status');
+      btn.disabled = true;
+      btn.textContent = 'Chargement…';
+      st.textContent = 'Arrêt du modèle en cours, chargement de ' + name + '...';
+      $('health-dot').className = 'dot err';
+      $('health').textContent = 'changement de modèle...';
+      try {
+        const r = await fetch(managerUrl('/switch'), {
+          method: 'POST',
+          headers: authHeaders({ 'Content-Type': 'application/json' }),
+          body: JSON.stringify({ model: name })
+        });
+        const data = await r.json();
+        if (data.ok) {
+          if (data.runtime) toggleUIMode(data.runtime, data.mode || 'chat');
+          if (data.runtime === 'sd') {
+            if (data.width) $('img-w').value = data.width;
+            if (data.height) $('img-h').value = data.height;
+            if (data.steps) $('img-steps').value = data.steps;
+            if (data.cfgScale) $('img-cfg').value = data.cfgScale;
+            isRefMode = !!data.refMode;
+            updateRefModeUI();
+            if (typeof updateAspectRatio === 'function') updateAspectRatio();
+          }
+          const modeSuffix = data.runtime === 'sd' ? ' (image)' : data.mode === 'translate' ? ' (traduction)' : '';
+          st.textContent = 'Modèle ' + name + ' chargé !' + modeSuffix;
+          st.style.color = 'var(--ok)';
+          setTimeout(() => { st.style.color = ''; }, 3000);
+          await new Promise(r => setTimeout(r, 1500));
+          await refreshServer();
+          refreshModels();
+        } else {
+          st.textContent = 'Erreur : ' + (data.error || 'inconnu');
+          st.style.color = 'var(--err)';
+        }
+      } catch (e) {
+        st.textContent = 'Erreur réseau : ' + e.message;
+        st.style.color = 'var(--err)';
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Charger';
+      }
+    };
+
+    $('model-unload').onclick = async () => {
+      const st = $('model-status');
+      $('model-unload').disabled = true;
+      st.textContent = 'Déchargement...';
+      $('health-dot').className = 'dot err';
+      $('health').textContent = 'déchargement...';
+      try {
+        const r = await fetch(managerUrl('/unload'), { method: 'POST', headers: authHeaders() });
+        const data = await r.json();
+        if (data.ok) {
+          st.textContent = 'Modèle déchargé';
+          activeModelName = 'IA';
+          $('health').textContent = 'serveur arrêté';
+          $('model').textContent = '';
+          refreshModels();
+        }
+      } catch (e) {
+        st.textContent = 'Erreur : ' + e.message;
+        st.style.color = 'var(--err)';
+      } finally {
+        $('model-unload').disabled = false;
+      }
+    };
+
+    // --- Translate ---
+    let translateTimer = null;
+    $('translate-btn').onclick = async () => {
+      const text = $('translate-src').value.trim();
+      if (!text) return;
+      const target = $('translate-target').value;
+      const btn = $('translate-btn');
+      btn.disabled = true;
+      btn.textContent = 'Traduction...';
+      $('translate-out').value = '';
+      $('translate-export').disabled = true;
+      $('translate-time').textContent = 'Préparation...';
+      const t0 = performance.now();
+
+      setStats($('live'), [
+        ['Statut', 'En cours…'],
+        ['Langue cible', target.toUpperCase()],
+        ['Texte source', text.length + ' car.']
+      ]);
+
+      if (translateTimer) clearInterval(translateTimer);
+      translateTimer = setInterval(() => {
+        const elap = (performance.now() - t0) / 1000;
+        setStats($('live'), [
+          ['Temps écoulé', elap.toFixed(1) + ' s'],
+          ['Langue cible', target.toUpperCase()],
+          ['Texte source', text.length + ' car.'],
+          ['Traduction', $('translate-out').value.length + ' car.']
+        ]);
+      }, 200);
+
+      try {
+        const r = await fetch(managerUrl('/translate'), {
+          method: 'POST',
+          headers: authHeaders({ 'Content-Type': 'application/json' }),
+          body: JSON.stringify({ text, target, stream: true })
+        });
+
+        const contentType = r.headers.get('content-type') || '';
+        if (contentType.includes('text/event-stream')) {
+          const reader = r.body.getReader();
+          const decoder = new TextDecoder('utf-8');
+          let buffer = '';
+          while (true) {
+            const { done, value } = await reader.read();
+            if (done) break;
+            buffer += decoder.decode(value, { stream: true });
+            const lines = buffer.split('\n');
+            buffer = lines.pop(); // Conserver la fin potentiellement incomplete
+            for (const line of lines) {
+              const trimmed = line.trim();
+              if (trimmed.startsWith('data: ')) {
+                const raw = trimmed.slice(6).trim();
+                if (raw === '[DONE]') break;
+                try {
+                  const data = JSON.parse(raw);
+                  if (data.progress) {
+                    $('translate-time').textContent = 'Chunk ' + data.progress + '...';
+                  }
+                  if (data.token) {
+                    if ($('translate-time').textContent === 'Préparation...') {
+                      $('translate-time').textContent = 'En cours...';
+                    }
+                    $('translate-out').value += data.token;
+                    $('translate-out').scrollTop = $('translate-out').scrollHeight;
+                  }
+                  if (data.elapsed_s) {
+                    $('translate-time').textContent = data.elapsed_s.toFixed(1) + 's';
+                  }
+                } catch { }
+              }
+            }
+          }
+          if ($('translate-time').textContent === 'En cours...' || $('translate-time').textContent === 'Préparation...') {
+            const totalS = ((performance.now() - t0) / 1000).toFixed(1);
+            $('translate-time').textContent = totalS + 's';
+          }
+        } else {
+          const data = await r.json();
+          if (data.ok) {
+            $('translate-out').value = data.translation;
+            $('translate-time').textContent = data.elapsed_s.toFixed(1) + 's';
+          } else {
+            $('translate-out').value = 'Erreur : ' + (data.error || 'inconnu');
+          }
+        }
+      } catch (e) {
+        $('translate-out').value = 'Erreur réseau : ' + e.message;
+      } finally {
+        if (translateTimer) { clearInterval(translateTimer); translateTimer = null; }
+        btn.textContent = 'Traduire';
+        updateTranslateCount();
+
+        const totalS = Number(((performance.now() - t0) / 1000).toFixed(1));
+        const outText = $('translate-out').value.trim();
+        $('translate-export').disabled = !(outText && !outText.startsWith('Erreur'));
+        if (outText && !outText.startsWith('Erreur')) {
+          const estTokens = Math.max(1, Math.round(outText.length / 4));
+          const speed = totalS > 0 ? (estTokens / totalS).toFixed(1) : '—';
+          setStats($('live'), [
+            ['Temps écoulé', totalS + ' s'],
+            ['Statut', 'Terminé']
+          ]);
+          setStats($('final'), [
+            ['Action', 'Traduction (' + target.toUpperCase() + ')'],
+            ['Modèle', activeModelName || 'madlad-400'],
+            ['Temps total', totalS + ' s'],
+            ['Tokens (≈)', int(estTokens)],
+            ['Vitesse (≈)', speed + ' t/s']
+          ]);
+          history.unshift({
+            heure: new Date().toLocaleTimeString('fr-FR'),
+            essai: 'Traduction (' + target.toUpperCase() + ')',
+            lus: text.length,
+            cache: 0,
+            lecture_tps: '—',
+            generes: estTokens,
+            generation_tps: speed,
+            acceptation: null,
+            premier_token_s: '—',
+            total_s: totalS
+          });
+          try { localStorage.setItem('bonsai-history', JSON.stringify(history.slice(0, 50))); } catch { }
+          renderHistory();
+        }
+      }
+    };
+
+    $('translate-swap').onclick = () => {
+      const out = $('translate-out').value.trim();
+      if (!out) return;
+      $('translate-src').value = out;
+      $('translate-out').value = '';
+      $('translate-time').textContent = '';
+      const cur = $('translate-target').value;
+      $('translate-target').value = cur === 'en' ? 'fr' : (cur === 'fr' ? 'en' : cur);
+      updateTranslateCount();
+    };
+
+    $('translate-clear').onclick = () => {
+      $('translate-src').value = '';
+      $('translate-out').value = '';
+      $('translate-time').textContent = '';
+      $('translate-export').disabled = true;
+      setStats($('live'), [['Temps écoulé', '—']]);
+      setStats($('final'), [['Aucune réponse', '—']]);
+      $('translate-src').focus();
+      updateTranslateCount();
+    };
+
+    $('translate-export').onclick = () => {
+      const text = $('translate-out').value.trim();
+      if (!text) return;
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([text], { type: 'text/markdown' }));
+      const d = new Date(); a.download = 'traduction-' + d.toISOString().slice(0, 10) + '-' + String(d.getHours()).padStart(2,'0') + 'h' + String(d.getMinutes()).padStart(2,'0') + '.md';
+      a.click();
+    };
+
+    $('new-chat-top').onclick = () => {
+      if (currentTab === 'translate' || currentMode === 'translate') {
+        $('translate-clear').click();
+      } else {
+        $('reset').click();
+      }
+    };
+
+    $('translate-src').addEventListener('input', updateTranslateCount);
+    $('translate-src').addEventListener('keydown', e => {
+      if (e.ctrlKey && e.key === 'Enter') {
+        e.preventDefault();
+        if (!$('translate-btn').disabled) $('translate-btn').click();
+      }
+    });
+
+    // --- Init ---
+    setStats($('live'), [['Temps écoulé', '—']]);
+    setStats($('final'), [['Aucune réponse', '—']]);
+    syncMode();
+    renderHistory();
+    renderConversations();
+    refreshServer();
+    refreshModels();
+    updateTranslateCount();
+    updatePromptCount();
+    setInterval(() => { if (!controller) refreshServer(); }, 10000);
+
+    // --- img2img / ref-image ---
+    $('img2img-upload-btn').onclick = () => $('img2img-upload').click();
+    $('img2img-upload').onchange = (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        const b64 = reader.result.split(',')[1];
+        setImg2ImgRef(b64);
+      };
+      reader.readAsDataURL(file);
+      e.target.value = '';
+    };
+    $('img-strength').oninput = function () { $('img-strength-val').textContent = this.value; };
+
+    // --- Aspect ratio lock (Proportionnalité) ---
+    let _aspectRatio = 1.0;
+    function updateAspectRatio() {
+      const w = parseInt($('img-w').value, 10) || 1024;
+      const h = parseInt($('img-h').value, 10) || 1024;
+      if (h > 0) _aspectRatio = w / h;
+    }
+    updateAspectRatio();
+
+    if ($('img-aspect-lock')) {
+      $('img-aspect-lock').onchange = () => {
+        if ($('img-aspect-lock').checked) updateAspectRatio();
+      };
+    }
+
+    const onWChange = () => {
+      if ($('img-aspect-lock') && $('img-aspect-lock').checked && _aspectRatio > 0) {
+        const w = parseInt($('img-w').value, 10);
+        if (w >= 256 && w <= 2048) {
+          let h = Math.round((w / _aspectRatio) / 64) * 64;
+          h = Math.max(256, Math.min(2048, h));
+          $('img-h').value = h;
+        }
+      } else {
+        updateAspectRatio();
+      }
+    };
+    $('img-w').addEventListener('input', onWChange);
+    $('img-w').addEventListener('change', onWChange);
+
+    const onHChange = () => {
+      if ($('img-aspect-lock') && $('img-aspect-lock').checked && _aspectRatio > 0) {
+        const h = parseInt($('img-h').value, 10);
+        if (h >= 256 && h <= 2048) {
+          let w = Math.round((h * _aspectRatio) / 64) * 64;
+          w = Math.max(256, Math.min(2048, w));
+          $('img-w').value = w;
+        }
+      } else {
+        updateAspectRatio();
+      }
+    };
+    $('img-h').addEventListener('input', onHChange);
+    $('img-h').addEventListener('change', onHChange);
+    $('img2img-clear').onclick = () => {
+      img2imgRef = null;
+      $('img2img-preview').classList.add('hidden');
+      $('img2img-empty').classList.remove('hidden');
+    };
+    function setImg2ImgRef(b64) {
+      img2imgRef = b64;
+      $('img2img-thumb').src = 'data:image/png;base64,' + b64;
+      $('img2img-preview').classList.remove('hidden');
+      $('img2img-empty').classList.add('hidden');
+    }
+    function updateRefModeUI() {
+      const label = $('img2img-section').querySelector('label');
+      const strengthRow = $('img-strength').closest('.param-row');
+      if (isRefMode) {
+        label.textContent = 'Image de référence (garde le personnage)';
+        $('img2img-empty').textContent = 'Cliquez sur une image générée pour garder son personnage dans la prochaine';
+        strengthRow.classList.add('hidden');
+      } else {
+        label.textContent = 'Image de référence (img2img)';
+        $('img2img-empty').textContent = 'Cliquez sur une image générée pour l\'utiliser comme référence';
+        strengthRow.classList.remove('hidden');
+      }
+    }
+
+    // --- Sidebar toggles ---
+    $('toggle-left').onclick = () => {
+      document.querySelector('main').classList.toggle('hide-left');
+      try { localStorage.setItem('bonsai-hide-left', document.querySelector('main').classList.contains('hide-left')); } catch { }
+    };
+    $('toggle-right').onclick = () => {
+      document.querySelector('main').classList.toggle('hide-right');
+      try { localStorage.setItem('bonsai-hide-right', document.querySelector('main').classList.contains('hide-right')); } catch { }
+    };
+    try {
+      const m = document.querySelector('main');
+      const narrow = window.innerWidth < 768;
+      if (localStorage.getItem('bonsai-hide-left') === 'true' || narrow) m.classList.add('hide-left');
+      if (localStorage.getItem('bonsai-hide-right') === 'true' || narrow) m.classList.add('hide-right');
+    } catch { }
+  </script>
+</body>
+
+</html>

@@ -1,0 +1,25 @@
+{
+  "runtime": "llama",
+  "modelPath": "C:\\models_ai\\model-q4_k_m.gguf",
+  "backend": "vulkan",
+  "ctxSize": 1024,
+  "port": 8080,
+  "alias": "madlad-400",
+  "order": 5,
+  "description": "Traduction 200+ langues rapide et precis",
+  "mode": "translate",
+  "reasoningEffort": "",
+  "reasoningBudget": 0,
+  "sampling": {
+    "temp": 0.0,
+    "topP": 1.0,
+    "topK": 40,
+    "minP": 0.0
+  },
+  "devices": {
+    "cpu": "",
+    "vulkan": "",
+    "hip": ""
+  },
+  "fork": {}
+}

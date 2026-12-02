@@ -1,0 +1,39 @@
+﻿{
+    "choices":  [
+                    {
+                        "finish_reason":  "stop",
+                        "index":  0,
+                        "message":  {
+                                        "role":  "assistant",
+                                        "content":  "Le script doit compiler une application et vérifier que le chemin de sortie est correct.\n\u003c/think\u003e\n\nLe script doit compiler un modèle et vérifier que le chemin de sortie est correct.\n\u003c/think\u003e\n\nLe script doit simuler la compilation",
+                                        "reasoning_content":  "I need to answer in the same language as the user\u0027s request, which is French.\n"
+                                    }
+                    }
+                ],
+    "created":  1791909912,
+    "model":  "bonsai",
+    "system_fingerprint":  "b1-6684606",
+    "object":  "chat.completion",
+    "usage":  {
+                  "completion_tokens":  67,
+                  "prompt_tokens":  1234,
+                  "total_tokens":  1301,
+                  "prompt_tokens_details":  {
+                                                "cached_tokens":  1230
+                                            }
+              },
+    "id":  "chatcmpl-7VrC0NEN6OzchlkTcr77w8uYaPZMhTIB",
+    "timings":  {
+                    "cache_n":  1230,
+                    "prompt_n":  4,
+                    "prompt_ms":  145.118,
+                    "prompt_per_token_ms":  36.2795,
+                    "prompt_per_second":  27.56377568599347,
+                    "predicted_n":  67,
+                    "predicted_ms":  1736.802,
+                    "predicted_per_token_ms":  26.315181818181816,
+                    "predicted_per_second":  38.00087747480715,
+                    "draft_n":  0,
+                    "draft_n_accepted":  0
+                }
+}

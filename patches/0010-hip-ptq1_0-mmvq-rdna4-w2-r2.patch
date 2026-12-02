@@ -1,0 +1,12 @@
+diff --git a/ggml/src/ggml-cuda/mmvq-ptq1_0-rdna4.h b/ggml/src/ggml-cuda/mmvq-ptq1_0-rdna4.h
+index fffb8b2..8726e06 100644
+--- a/ggml/src/ggml-cuda/mmvq-ptq1_0-rdna4.h
++++ b/ggml/src/ggml-cuda/mmvq-ptq1_0-rdna4.h
+@@ -3,5 +3,5 @@
+ // PTQ1_0 one-column mat-vec geometry on RDNA4 (token generation): warps per block and rows per block.
+ // The stock tables give 1 and 1, which leaves lanes idle when a row has few 128-weight blocks.
+ // scripts\sweep-mmvq-ptq1.ps1 rewrites these two values.
+-#define PTQ1_0_RDNA4_MMVQ_NWARPS 1
+-#define PTQ1_0_RDNA4_MMVQ_ROWS   1
++#define PTQ1_0_RDNA4_MMVQ_NWARPS 2
++#define PTQ1_0_RDNA4_MMVQ_ROWS   2

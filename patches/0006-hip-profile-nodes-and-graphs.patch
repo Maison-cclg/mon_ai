@@ -1,0 +1,160 @@
+diff --git a/ggml/src/ggml-cuda/ggml-cuda.cu b/ggml/src/ggml-cuda/ggml-cuda.cu
+index 616f1d7..d486ee6 100644
+--- a/ggml/src/ggml-cuda/ggml-cuda.cu
++++ b/ggml/src/ggml-cuda/ggml-cuda.cu
+@@ -1,4 +1,5 @@
+ #include "ggml-cuda.h"
++#include <map>
+ #include "ggml-impl.h"
+ #include "ggml-backend-impl.h"
+ 
+@@ -4534,6 +4535,90 @@ static int ggml_cuda_try_fuse(ggml_backend_cuda_context * cuda_ctx, ggml_cgraph
+     return 0;
+ }
+ 
++// GGML_HIP_PROFILE=1 times every graph node, with a stream sync after each, and prints totals per op at exit.
++struct ggml_cuda_prof_entry {
++    double  us = 0.0;
++    int64_t n  = 0;
++};
++
++static std::map<std::string, ggml_cuda_prof_entry> & ggml_cuda_prof_table() {
++    static std::map<std::string, ggml_cuda_prof_entry> table;
++    return table;
++}
++
++static void ggml_cuda_prof_print() {
++    std::vector<std::pair<std::string, ggml_cuda_prof_entry>> rows(ggml_cuda_prof_table().begin(), ggml_cuda_prof_table().end());
++    std::sort(rows.begin(), rows.end(), [](const auto & a, const auto & b) { return a.second.us > b.second.us; });
++    double total = 0.0;
++    for (const auto & r : rows) {
++        total += r.second.us;
++    }
++    fprintf(stderr, "prof: total_ms=%.1f\n", total / 1000.0);
++    for (const auto & r : rows) {
++        fprintf(stderr, "prof: %-44s calls=%8lld total_ms=%10.1f avg_us=%9.1f share=%5.1f%%\n", r.first.c_str(),
++            (long long) r.second.n, r.second.us / 1000.0, r.second.us / (double) r.second.n, 100.0 * r.second.us / total);
++    }
++}
++
++static int ggml_cuda_prof_mode() {
++    static const int mode = [] {
++        const char * env = getenv("GGML_HIP_PROFILE");
++        return env != nullptr ? atoi(env) : 0;
++    }();
++    return mode;
++}
++
++struct ggml_cuda_prof_graph_totals {
++    double  issue_us = 0.0;
++    double  wait_us  = 0.0;
++    int64_t n        = 0;
++    int64_t n_replay = 0;
++};
++
++static ggml_cuda_prof_graph_totals & ggml_cuda_prof_graphs() {
++    static ggml_cuda_prof_graph_totals totals;
++    return totals;
++}
++
++static void ggml_cuda_prof_graphs_print() {
++    const ggml_cuda_prof_graph_totals & t = ggml_cuda_prof_graphs();
++    if (t.n > 0) {
++        fprintf(stderr, "prof: graphs=%lld replayed=%lld issue_ms_avg=%.2f wait_ms_avg=%.2f\n",
++            (long long) t.n, (long long) t.n_replay, t.issue_us / 1000.0 / (double) t.n, t.wait_us / 1000.0 / (double) t.n);
++    }
++}
++
++static bool ggml_cuda_prof_enabled() {
++    static const bool enabled = [] {
++        const bool on = ggml_cuda_prof_mode() == 1;
++        if (on) {
++            ggml_cuda_prof_table(); // construct before registering, so it outlives the atexit handler
++            atexit(ggml_cuda_prof_print);
++        }
++        return on;
++    }();
++    return enabled;
++}
++
++// Attributes the time since the previous call to the previous node, so fused and skipped paths are covered too.
++static void ggml_cuda_prof_step(const ggml_tensor * node) {
++    static const ggml_tensor * prev = nullptr;
++    static int64_t             t0   = 0;
++    if (prev != nullptr) {
++        CUDA_CHECK(cudaDeviceSynchronize());
++        std::string key = ggml_op_name(prev->op);
++        if (prev->src[0] != nullptr) {
++            key += std::string("/") + ggml_type_name(prev->src[0]->type);
++        }
++        key += prev->ne[1] > 1 ? "/batch" : "/single";
++        ggml_cuda_prof_entry & e = ggml_cuda_prof_table()[key];
++        e.us += (double) (ggml_time_us() - t0);
++        e.n++;
++    }
++    prev = node;
++    t0   = ggml_time_us();
++}
++
+ static void ggml_cuda_graph_evaluate_and_capture(ggml_backend_cuda_context * cuda_ctx, ggml_cgraph * cgraph, const bool use_cuda_graph, const bool cuda_graph_update_required, const void * graph_key) {
+     bool graph_evaluated_or_captured = false;
+ 
+@@ -4684,6 +4769,9 @@ static void ggml_cuda_graph_evaluate_and_capture(ggml_backend_cuda_context * cud
+ 
+             for (int i = 0; i < cgraph->n_nodes; i++) {
+                 ggml_tensor * node = cgraph->nodes[i];
++                if (ggml_cuda_prof_enabled()) {
++                    ggml_cuda_prof_step(node);
++                }
+                 if (is_concurrent_event_active) {
+                     GGML_ASSERT(concurrent_event);
+ 
+@@ -4883,6 +4971,10 @@ static void ggml_cuda_graph_evaluate_and_capture(ggml_backend_cuda_context * cud
+             }
+         }
+ 
++        if (ggml_cuda_prof_enabled()) {
++            ggml_cuda_prof_step(nullptr);
++        }
++
+ #ifdef USE_CUDA_GRAPH
+         ggml_cuda_graph * graph = cuda_ctx->cuda_graph(graph_key);
+         if (use_cuda_graph && cuda_graph_update_required) { // End CUDA graph capture
+@@ -4987,6 +5079,11 @@ static enum ggml_status ggml_backend_cuda_graph_compute(ggml_backend_t backend,
+     }
+ #endif // USE_CUDA_GRAPH
+ 
++    if (ggml_cuda_prof_enabled()) {
++        // Graph replay skips the per-node loop, so profile with direct execution.
++        use_cuda_graph             = false;
++        cuda_graph_update_required = false;
++    }
+     if (use_cuda_graph && cuda_graph_update_required) {
+         // Start CUDA graph capture
+         {
+@@ -4997,7 +5094,25 @@ static enum ggml_status ggml_backend_cuda_graph_compute(ggml_backend_t backend,
+         CUDA_CHECK(cudaStreamBeginCapture(cuda_ctx->stream(), cudaStreamCaptureModeRelaxed));
+     }
+ 
++    static const bool prof_graphs = [] {
++        const bool on = ggml_cuda_prof_mode() == 2;
++        if (on) {
++            ggml_cuda_prof_graphs();
++            atexit(ggml_cuda_prof_graphs_print);
++        }
++        return on;
++    }();
++    const int64_t prof_g0 = prof_graphs ? ggml_time_us() : 0;
+     ggml_cuda_graph_evaluate_and_capture(cuda_ctx, cgraph, use_cuda_graph, cuda_graph_update_required, graph_key);
++    if (prof_graphs) {
++        const int64_t prof_g1 = ggml_time_us();
++        CUDA_CHECK(cudaDeviceSynchronize());
++        ggml_cuda_prof_graph_totals & t = ggml_cuda_prof_graphs();
++        t.issue_us += (double) (prof_g1 - prof_g0);
++        t.wait_us  += (double) (ggml_time_us() - prof_g1);
++        t.n++;
++        t.n_replay += use_cuda_graph ? 1 : 0;
++    }
+ 
+     return GGML_STATUS_SUCCESS;
+ }

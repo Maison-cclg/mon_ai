@@ -1,0 +1,29 @@
+diff --git a/ggml/src/ggml-cuda/fattn.cu b/ggml/src/ggml-cuda/fattn.cu
+index 61a1424..d55f2bb 100644
+--- a/ggml/src/ggml-cuda/fattn.cu
++++ b/ggml/src/ggml-cuda/fattn.cu
+@@ -613,7 +613,23 @@ size_t ggml_cuda_flash_attn_ext_get_alloc_size(int device, const ggml_tensor * d
+ 
+ void ggml_cuda_flash_attn_ext(ggml_backend_cuda_context & ctx, ggml_tensor * dst) {
+     ggml_cuda_set_device(ctx.device);
+-    switch (ggml_cuda_get_best_fattn_kernel(ggml_cuda_get_device(), dst)) {
++    const best_fattn_kernel kernel = ggml_cuda_get_best_fattn_kernel(ggml_cuda_get_device(), dst);
++    // GGML_HIP_FATTN_LOG=1 prints the kernel chosen for the first batched calls (100 vec, 200 tile, 400 mma).
++    static const bool log_kernel = getenv("GGML_HIP_FATTN_LOG") != nullptr;
++    if (log_kernel) {
++        static int n_logged = 0;
++        const ggml_tensor * Q    = dst->src[0];
++        const ggml_tensor * K    = dst->src[1];
++        const ggml_tensor * mask = dst->src[3];
++        if (Q->ne[1] > 1 && n_logged < 4) {
++            n_logged++;
++            fprintf(stderr, "fattn: kernel=%d D=%lld n_tokens=%lld n_kv=%lld gqa=%lld type_K=%s mask=%d kv_padded=%d\n",
++                (int) kernel, (long long) Q->ne[0], (long long) Q->ne[1], (long long) K->ne[1],
++                (long long) (Q->ne[2] / K->ne[2]), ggml_type_name(K->type), mask != nullptr,
++                K->ne[1] % FATTN_KQ_STRIDE == 0);
++        }
++    }
++    switch (kernel) {
+         case BEST_FATTN_KERNEL_NONE:
+             GGML_ABORT("fatal error");
+         case BEST_FATTN_KERNEL_TILE:

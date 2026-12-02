@@ -1,0 +1,12 @@
+ggml_cuda_init: found 1 ROCm devices (Total VRAM: 16304 MiB):
+  Device 0: AMD Radeon RX 9060 XT, gfx1200 (0x1200), VMM: no, Wave Size: 32, VRAM: 16304 MiB
+llama-bench: benchmark 1/2: starting
+llama-bench: benchmark 1/2: warmup prompt run
+llama-bench: benchmark 1/2: prompt run 1/2
+llama-bench: benchmark 1/2: prompt run 2/2
+llama-bench: benchmark 2/2: starting
+llama-bench: benchmark 2/2: warmup prompt run
+llama-bench: benchmark 2/2: depth run 1/2
+llama-bench: benchmark 2/2: prompt run 1/2
+llama-bench: benchmark 2/2: depth run 2/2 (cached)
+llama-bench: benchmark 2/2: prompt run 2/2

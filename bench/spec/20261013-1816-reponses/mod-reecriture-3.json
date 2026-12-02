@@ -1,0 +1,39 @@
+﻿{
+    "choices":  [
+                    {
+                        "finish_reason":  "stop",
+                        "index":  0,
+                        "message":  {
+                                        "role":  "assistant",
+                                        "content":  "",
+                                        "reasoning_content":  "×\\\\_//\u003c\u003e\u003c//\u003c\u0027\u003e;--\u003e;\u0027\u003c\u0027;\u0026;\u003c\u003e\u0027\n\n;;\u003c/\n\n\u003c\u003e\u0027;\u003e;\u003c/\u003c\u0027\u003e\u003c;\u0026\u003e\u0027;\u003c/;\u003c\u003e\u0027+\u003e\u003e\u0027;;\u003c/\u003e;\u003c;\u003c\u003e\u0027+\u003c/\u003e;;/;\u003c/;;"
+                                    }
+                    }
+                ],
+    "created":  1791909854,
+    "model":  "bonsai",
+    "system_fingerprint":  "b1-6684606",
+    "object":  "chat.completion",
+    "usage":  {
+                  "completion_tokens":  46,
+                  "prompt_tokens":  755,
+                  "total_tokens":  801,
+                  "prompt_tokens_details":  {
+                                                "cached_tokens":  751
+                                            }
+              },
+    "id":  "chatcmpl-lgwnldANa3dOytCfXBKl9V1cjVcP5zjF",
+    "timings":  {
+                    "cache_n":  751,
+                    "prompt_n":  4,
+                    "prompt_ms":  141.725,
+                    "prompt_per_token_ms":  35.43125,
+                    "prompt_per_second":  28.223672605397777,
+                    "predicted_n":  46,
+                    "predicted_ms":  1189.518,
+                    "predicted_per_token_ms":  26.433733333333333,
+                    "predicted_per_second":  37.8304489717684,
+                    "draft_n":  0,
+                    "draft_n_accepted":  0
+                }
+}

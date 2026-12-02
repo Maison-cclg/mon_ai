@@ -1,0 +1,44 @@
+diff --git a/ggml/src/ggml-cuda/mmvq-ptq1_0-rdna4.h b/ggml/src/ggml-cuda/mmvq-ptq1_0-rdna4.h
+new file mode 100644
+index 0000000..fffb8b2
+--- /dev/null
++++ b/ggml/src/ggml-cuda/mmvq-ptq1_0-rdna4.h
+@@ -0,0 +1,7 @@
++#pragma once
++
++// PTQ1_0 one-column mat-vec geometry on RDNA4 (token generation): warps per block and rows per block.
++// The stock tables give 1 and 1, which leaves lanes idle when a row has few 128-weight blocks.
++// scripts\sweep-mmvq-ptq1.ps1 rewrites these two values.
++#define PTQ1_0_RDNA4_MMVQ_NWARPS 1
++#define PTQ1_0_RDNA4_MMVQ_ROWS   1
+diff --git a/ggml/src/ggml-cuda/mmvq.cu b/ggml/src/ggml-cuda/mmvq.cu
+index eee47c2..b233e2d 100644
+--- a/ggml/src/ggml-cuda/mmvq.cu
++++ b/ggml/src/ggml-cuda/mmvq.cu
+@@ -1,6 +1,7 @@
+ #include "mmvq.cuh"
+ #include "mmvq-ptq1_0.cuh"
+ #include "mmvq-pq2_0.cuh"
++#include "mmvq-ptq1_0-rdna4.h"
+ #include "quantize.cuh"
+ #include "unary.cuh"
+ #include "vecdotq.cuh"
+@@ -465,6 +466,8 @@ static constexpr __host__ __device__ int calc_nwarps(ggml_type type, int ncols_d
+                 case GGML_TYPE_IQ4_NL:
+                 case GGML_TYPE_IQ4_XS:
+                     return 8;
++                case GGML_TYPE_PTQ1_0:
++                    return PTQ1_0_RDNA4_MMVQ_NWARPS;
+                 default:
+                     return 1;
+             }
+@@ -552,6 +555,9 @@ static constexpr __host__ __device__ int calc_rows_per_block(ggml_type type, int
+         (table_id == MMVQ_PARAMETERS_GENERIC || table_id == MMVQ_PARAMETERS_TURING)) {
+         return ptq1_0_pt_rows_per_block(ncols_dst);
+     }
++    if (table_id == MMVQ_PARAMETERS_RDNA4 && type == GGML_TYPE_PTQ1_0 && ncols_dst == 1 && !small_k) {
++        return PTQ1_0_RDNA4_MMVQ_ROWS;
++    }
+     if (table_id == MMVQ_PARAMETERS_GENERIC || table_id == MMVQ_PARAMETERS_GCN || table_id == MMVQ_PARAMETERS_TURING || table_id == MMVQ_PARAMETERS_GB10) {
+         switch (ncols_dst) {
+             case 1:

@@ -1,0 +1,29 @@
+diff --git a/tools/server/server-context.cpp b/tools/server/server-context.cpp
+index d02038c..89b2f1d 100644
+--- a/tools/server/server-context.cpp
++++ b/tools/server/server-context.cpp
+@@ -3082,6 +3082,24 @@ private:
+                         SLT_TRC(slot, "new prompt, n_ctx_slot = %d, n_keep = %d, task.n_tokens = %d\n",
+                                 slot.n_ctx, slot.task->params.n_keep, slot.task->n_tokens());
+ 
++                        // end of the prompt on one line, where the last request sits (read by scripts\cache-report.ps1)
++                        {
++                            const int n_tail = slot.task->n_tokens();
++                            std::string tail;
++                            for (int i = std::max(0, n_tail - 128); i < n_tail; i++) {
++                                const llama_token t = slot.task->tokens[i];
++                                if (t != LLAMA_TOKEN_NULL) {
++                                    tail += common_token_to_piece(ctx_tgt, t);
++                                }
++                            }
++                            for (char & c : tail) {
++                                if (c == '\n' || c == '\r') {
++                                    c = ' ';
++                                }
++                            }
++                            SLT_TRC(slot, "prompt tail: %s\n", tail.c_str());
++                        }
++
+                         // print prompt tokens (for debugging)
+                         /*if (1) {
+                             // first 16 tokens (avoid flooding logs)

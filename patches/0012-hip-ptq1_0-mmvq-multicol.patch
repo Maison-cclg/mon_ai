@@ -1,0 +1,156 @@
+diff --git a/ggml/src/ggml-cuda/common.cuh b/ggml/src/ggml-cuda/common.cuh
+index d294186..4d33adb 100644
+--- a/ggml/src/ggml-cuda/common.cuh
++++ b/ggml/src/ggml-cuda/common.cuh
+@@ -756,6 +756,9 @@ static __device__ __forceinline__ int ggml_cuda_dp4a_us(const unsigned int a, co
+ #if !defined(GGML_USE_HIP) && !defined(GGML_USE_MUSA) && __CUDA_ARCH__ >= GGML_CUDA_CC_DP4A
+     asm("dp4a.u32.s32 %0, %1, %2, %3;" : "=r"(c) : "r"(a), "r"(b), "r"(c));
+     return c;
++#elif defined(GGML_USE_HIP) && (defined(RDNA3) || defined(RDNA4))
++    // v_dot4_i32_iu8: first operand unsigned bytes, second signed bytes
++    return __builtin_amdgcn_sudot4(false, (int) a, true, b, c, false);
+ #else
+     const uint8_t * a8 = (const uint8_t *) &a;
+     const int8_t  * b8 = (const int8_t *)  &b;
+@@ -1303,6 +1306,21 @@ static inline ggml_cuda_q8_1_layout ggml_cuda_q8_1_layout_host(ggml_type type_sr
+     if (type_src0 == GGML_TYPE_PQ2_0 && plain_2d && !has_ids && ggml_cuda_pq2_multicol(ncols_dst)) {
+         return GGML_CUDA_Q8_1_PQ2;
+     }
++#if defined(GGML_USE_HIP)
++    // 2-8 column PTQ1_0 (MTP verification): the dedicated planar kernel of mmvq-ptq1_0.cuh decodes each
++    // weight block once for every column; the AoS path redecodes it per column.
++    // GGML_HIP_PTQ1_0_PT=0 keeps the AoS path for A/B tests.
++    if (type_src0 == GGML_TYPE_PTQ1_0 && plain_2d && !has_ids && ncols_dst >= 2 && ncols_dst <= 8) {
++        static const bool pt_on = [] {
++            const char * s = getenv("GGML_HIP_PTQ1_0_PT");
++            return !(s && atoi(s) == 0);
++        }();
++        const int cc = ggml_cuda_info().devices[ggml_cuda_get_device()].cc;
++        if (pt_on && (GGML_CUDA_CC_IS_RDNA3(cc) || GGML_CUDA_CC_IS_RDNA4(cc))) {
++            return GGML_CUDA_Q8_1_PT;
++        }
++    }
++#endif // defined(GGML_USE_HIP)
+     const ggml_cuda_q8_1_layout l = ggml_cuda_q8_1_layout_for(type_src0, ncols_dst, has_ids);
+     if (l == GGML_CUDA_Q8_1_SOA_ISUM && ggml_cuda_batch_invariant()) {
+         return GGML_CUDA_Q8_1_PT;
+diff --git a/ggml/src/ggml-cuda/mmvq-ptq1_0.cuh b/ggml/src/ggml-cuda/mmvq-ptq1_0.cuh
+index 4755d7a..df74e89 100644
+--- a/ggml/src/ggml-cuda/mmvq-ptq1_0.cuh
++++ b/ggml/src/ggml-cuda/mmvq-ptq1_0.cuh
+@@ -36,7 +36,8 @@
+ #define PTQ1_0_PT_MAX_COLS     8    // equals MMVQ_MAX_BATCH_SIZE, checked in mmvq.cu
+ #define PTQ1_0_PT_SMEM_FLOATS  4096 // 16 KiB target when choosing rows per CTA; the launch may request more for one item
+ 
+-// the PT path is CUDA only; HIP keeps the block_q8_1 layout and the old vec_dot
++// the PT path inside the generic mmvq kernel is CUDA only; HIP keeps the block_q8_1 layout there and runs
++// only the dedicated 2-8 column kernel below, when ggml_cuda_q8_1_layout_host picks the PT layout
+ static constexpr __host__ __device__ bool ptq1_0_pt_enabled() {
+ #if defined(GGML_USE_HIP)
+     return false;
+@@ -70,12 +71,38 @@ static __device__ __forceinline__ int int4_at(const int4 & v, const int k) {
+ // The digit bias is not applied here: the dot product uses the digits as-is with a mixed-sign
+ // dp4a and subtracts the exact integer activation sum of the 32-block once (see ptq1_0_pt_block_dot),
+ // which is the same integer as the biased sum, two ALU ops per 4 weights cheaper.
++// v_perm_b32 takes bytes 0-3 from its SECOND operand (opposite of __byte_perm), 0x0C selects 0x00
++static __device__ __forceinline__ uint32_t ptq1_0_odd_bytes(const uint32_t lo, const uint32_t hi) {
++#if defined(GGML_USE_HIP)
++    return __builtin_amdgcn_perm(hi, lo, 0x07050301u);
++#else
++    return __byte_perm(lo, hi, 0x7531);
++#endif
++}
++
++// bytes 0,1 (lanes 0, 2) and bytes 2,3 of a packed word, spread as 16-bit lanes
++static __device__ __forceinline__ uint32_t ptq1_0_lanes_lo(const uint32_t packed) {
++#if defined(GGML_USE_HIP)
++    return __builtin_amdgcn_perm(0u, packed, 0x0C010C00u);
++#else
++    return __byte_perm(packed, 0, 0x4140);
++#endif
++}
++
++static __device__ __forceinline__ uint32_t ptq1_0_lanes_hi(const uint32_t packed) {
++#if defined(GGML_USE_HIP)
++    return __builtin_amdgcn_perm(0u, packed, 0x0C030C02u);
++#else
++    return __byte_perm(packed, 0, 0x4342);
++#endif
++}
++
+ static __device__ __forceinline__ uint32_t ptq1_0_trit_step(uint32_t & vlo, uint32_t & vhi) {
+     const uint32_t wlo = vlo * 3;
+     const uint32_t whi = vhi * 3;
+     vlo = wlo & 0x00FF00FF;
+     vhi = whi & 0x00FF00FF;
+-    return __byte_perm(wlo, whi, 0x7531);
++    return ptq1_0_odd_bytes(wlo, whi);
+ }
+ 
+ // Dot products of nrows PTQ1_0 blocks with the same block index of ncols
+@@ -134,8 +161,8 @@ static __device__ __forceinline__ void ptq1_0_pt_block_dot(
+ #pragma unroll
+         for (int g = 0; g < 4; ++g) {
+             const uint32_t packed = get_int_b4(bq[i]->qs, g);
+-            vlo[i][g] = __byte_perm(packed, 0, 0x4140);
+-            vhi[i][g] = __byte_perm(packed, 0, 0x4342);
++            vlo[i][g] = ptq1_0_lanes_lo(packed);
++            vhi[i][g] = ptq1_0_lanes_hi(packed);
+         }
+     }
+ #pragma unroll
+@@ -173,8 +200,8 @@ static __device__ __forceinline__ void ptq1_0_pt_block_dot(
+ #pragma unroll
+         for (int g = 0; g < 2; ++g) {
+             const uint32_t packed = get_int_b4(bq[i]->qs + 16, g);
+-            vlo2[i][g] = __byte_perm(packed, 0, 0x4140);
+-            vhi2[i][g] = __byte_perm(packed, 0, 0x4342);
++            vlo2[i][g] = ptq1_0_lanes_lo(packed);
++            vhi2[i][g] = ptq1_0_lanes_hi(packed);
+         }
+     }
+     int4 u2[ncols];
+@@ -214,7 +241,7 @@ static __device__ __forceinline__ void ptq1_0_pt_block_dot(
+             v                 = w0 & 0x00FF00FF;
+             const uint32_t w1 = v * 3;
+             v                 = w1 & 0x00FF00FF;
+-            const uint32_t q = __byte_perm(w0, w1, 0x7531);
++            const uint32_t q = ptq1_0_odd_bytes(w0, w1);
+ #pragma unroll
+             for (int j = 0; j < ncols; ++j) {
+                 sumi[j][i] = ggml_cuda_dp4a_us(q, int4_at(u2[j], 2 + t/2), sumi[j][i]);
+@@ -528,7 +555,7 @@ static bool mul_mat_vec_ptq1_0_pt_switch(
+         const int ncols_x, const int nrows_x, const int ncols_dst,
+         const int stride_row_x, const int stride_col_y, const int stride_col_dst,
+         const int nchannels_dst, const int nsamples_dst, cudaStream_t stream) {
+-    if (!ptq1_0_pt_enabled() || nchannels_dst != 1 || nsamples_dst != 1 || ncols_x % QK_PTQ1_0 != 0 ||
++    if (nchannels_dst != 1 || nsamples_dst != 1 || ncols_x % QK_PTQ1_0 != 0 ||
+         ncols_dst < 1 || ncols_dst > PTQ1_0_PT_MAX_COLS) {
+         return false;
+     }
+diff --git a/ggml/src/ggml-cuda/mmvq.cu b/ggml/src/ggml-cuda/mmvq.cu
+index b233e2d..e22a420 100644
+--- a/ggml/src/ggml-cuda/mmvq.cu
++++ b/ggml/src/ggml-cuda/mmvq.cu
+@@ -1239,6 +1239,21 @@ static void mul_mat_vec_q_switch_ncols_dst(
+             return;
+         }
+     }
++#else
++    if constexpr (type == GGML_TYPE_PTQ1_0) {
++        // ggml_cuda_q8_1_layout_host picks the planar layout only for plain 2D calls of 2-8 columns; the
++        // generic kernel below reads block_q8_1 on HIP, so a planar call must not fall through to it
++        if (y_layout == GGML_CUDA_Q8_1_PT) {
++            if (!ids && !fusion.gate && !fusion.x_bias && !fusion.gate_bias &&
++                mul_mat_vec_ptq1_0_pt_switch(vx, vy, fusion, dst, ncols_x, nrows_x, ncols_dst,
++                                             stride_row_x, stride_col_y, stride_col_dst,
++                                             nchannels_dst, nsamples_dst, stream)) {
++                return;
++            }
++            GGML_ABORT("PTQ1_0 planar activations without the planar kernel (ncols_dst = %d, ncols_x = %d)",
++                       ncols_dst, ncols_x);
++        }
++    }
+ #endif
+ 
+     const uint3 nchannels_y_fd   = ids ? init_fastdiv_values(nchannels_y) : make_uint3(0, 0, 0);

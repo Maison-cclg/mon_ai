@@ -1,0 +1,37 @@
+﻿{
+    "choices":  [
+                    {
+                        "finish_reason":  "stop",
+                        "index":  0,
+                        "message":  {
+                                        "role":  "assistant",
+                                        "content":  "",
+                                        "reasoning_content":  "The\nFor\n\nLet\n\nThe\n\n\n\n\n"
+                                    }
+                    }
+                ],
+    "created":  1791908168,
+    "model":  "bonsai",
+    "system_fingerprint":  "b1-6684606",
+    "object":  "chat.completion",
+    "usage":  {
+                  "completion_tokens":  15,
+                  "prompt_tokens":  755,
+                  "total_tokens":  770,
+                  "prompt_tokens_details":  {
+                                                "cached_tokens":  0
+                                            }
+              },
+    "id":  "chatcmpl-X8bTHTSRfYp7yP9hAHdyWtjc7yHXIaPU",
+    "timings":  {
+                    "cache_n":  0,
+                    "prompt_n":  755,
+                    "prompt_ms":  1389.275,
+                    "prompt_per_token_ms":  1.8400993377483446,
+                    "prompt_per_second":  543.4489211999064,
+                    "predicted_n":  15,
+                    "predicted_ms":  376.462,
+                    "predicted_per_token_ms":  26.890142857142855,
+                    "predicted_per_second":  37.188348359196944
+                }
+}

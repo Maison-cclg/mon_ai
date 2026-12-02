@@ -1,0 +1,36 @@
+{
+  "runtime": "sd",
+  "sdCliExe": "C:\\models_ai\\build\\sd-vulkan\\bin\\sd-cli.exe",
+  "sdServerExe": "C:\\models_ai\\build\\sd-vulkan\\bin\\sd-server.exe",
+  "modelPath": "C:\\models_ai\\z_image_turbo-Q8_0.gguf",
+  "vaePath": "C:\\models_ai\\ae.safetensors",
+  "llmPath": "C:\\models_ai\\Qwen3-4B-Instruct-2507-Q4_K_M.gguf",
+  "backend": "vulkan",
+  "ctxSize": 0,
+  "port": 8080,
+  "alias": "z-image-turbo",
+  "order": 11,
+  "description": "Le plus rapide paysage 1024x512 en ~47s",
+  "reasoningEffort": "",
+  "reasoningBudget": 0,
+  "sampling": {
+    "temp": 0,
+    "topP": 0,
+    "topK": 0,
+    "minP": 0
+  },
+  "devices": {
+    "cpu": "",
+    "vulkan": "",
+    "hip": ""
+  },
+  "fork": {},
+  "sd": {
+    "width": 1024,
+    "height": 512,
+    "steps": 20,
+    "cfgScale": 5.0,
+    "samplingMethod": "euler",
+    "clipOnCpu": true
+  }
+}

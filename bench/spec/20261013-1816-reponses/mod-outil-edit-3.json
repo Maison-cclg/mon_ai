@@ -1,0 +1,49 @@
+﻿{
+    "choices":  [
+                    {
+                        "finish_reason":  "tool_calls",
+                        "index":  0,
+                        "message":  {
+                                        "role":  "assistant",
+                                        "content":  "Looking at the provided `scripts/build.ps1` file, I\u0027ll modify it to address the issue you\u0027re encountering. The problem is that the path to the source directory is likely incorrect or the validation check isn\u0027t working as expected.\n\n",
+                                        "reasoning_content":  "The user has provided a file content in a script file. The user likely wants me to analyze the code and identify potential issues. The process is that I will analyze the code, identify any potential issues, and provide a corrected version. The main potential issues I see are:\n\n1. The file is missing the `if (-not (Test-Path (Join-Path $src \u0027CMakeLists.txt\u0027))) { throw \u0027Sources absentes : lancer scripts\\fetch.ps1\u0027 }` line. This line checks if the source files are present, and if not, throws an error.\n\n2. The file is missing the line `$out = Join-Path $root \"build\\$Backend\"`. This line sets the output directory.\n\n3. The file is missing the line `$root = Get-BonsaiRoot`. This line sets the root directory.\n\n4. The file is missing the line `$src = Join-Path $root \u0027vendor\\llama.cpp\u0027`. This line sets the source directory.\n\nI\u0027ll go through and add these missing lines to the script.\n",
+                                        "tool_calls":  [
+                                                           {
+                                                               "type":  "function",
+                                                               "function":  {
+                                                                                "name":  "edit",
+                                                                                "arguments":  "{\"filePath\":\"scripts/build.ps1\",\"oldString\":\"$root = Get-BonsaiRoot\\n$src = Join-Path $root \u0027vendor\\\\llama.cpp\u0027\\n$out = Join-Path $root \\\"build\\\\$Backend\\\"\\nif (-not (Test-Path (Join-Path $src \u0027CMakeLists.txt\u0027))) { throw \u0027Sources absentes : lancer scripts\\\\fetch.ps1\u0027 }\",\"newString\":\"$root = Get-BonsaiRoot\\n$src = Join-Path $root \u0027vendor\\\\llama.cpp\u0027\\n$out = Join-Path $root \\\"build\\\\$Backend\\\"\\nif (-not (Test-Path $src)) { throw \\\"Sources directory not found at $src. Did you run fetch.ps1?\\\" }\\nif (-not (Test-Path (Join-Path $src \u0027CMakeLists.txt\u0027))) { throw \u0027CMakeLists.txt missing in source directory. Run fetch.ps1 to get the sources.\u0027 }\"}"
+                                                                            },
+                                                               "id":  "uMP8ZrpEquJvzfLLY5cfRFd6AzkWxme7"
+                                                           }
+                                                       ]
+                                    }
+                    }
+                ],
+    "created":  1791909924,
+    "model":  "bonsai",
+    "system_fingerprint":  "b1-6684606",
+    "object":  "chat.completion",
+    "usage":  {
+                  "completion_tokens":  504,
+                  "prompt_tokens":  1234,
+                  "total_tokens":  1738,
+                  "prompt_tokens_details":  {
+                                                "cached_tokens":  1230
+                                            }
+              },
+    "id":  "chatcmpl-IBjUVe9rh5hnJ9e72uvtZsSiIIsUne9s",
+    "timings":  {
+                    "cache_n":  1230,
+                    "prompt_n":  4,
+                    "prompt_ms":  140.165,
+                    "prompt_per_token_ms":  35.04125,
+                    "prompt_per_second":  28.53779474191132,
+                    "predicted_n":  504,
+                    "predicted_ms":  11976.834,
+                    "predicted_per_token_ms":  23.810803180914515,
+                    "predicted_per_second":  41.997743310126864,
+                    "draft_n":  256,
+                    "draft_n_accepted":  90
+                }
+}

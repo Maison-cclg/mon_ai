@@ -1,0 +1,18 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "agent": { "title": { "disable": true } },
+  "provider": {
+    "local": {
+      "npm": "@ai-sdk/openai-compatible",
+      "name": "Serveur local",
+      "options": { "baseURL": "http://127.0.0.1:8080/v1", "apiKey": "{env:BONSAI_API_KEY}" },
+      "models": {
+        "modele-local": {
+          "name": "Modèle local (port 8080, Bonsai ou Gemma selon serve.ps1)",
+          "limit": { "context": 65536, "output": 16384 }
+        }
+      }
+    }
+  },
+  "model": "local/modele-local"
+}

@@ -1,0 +1,19 @@
+diff --git a/ggml/src/ggml-cuda/fattn.cu b/ggml/src/ggml-cuda/fattn.cu
+index 629a2e8..61a1424 100644
+--- a/ggml/src/ggml-cuda/fattn.cu
++++ b/ggml/src/ggml-cuda/fattn.cu
+@@ -541,7 +541,13 @@ static best_fattn_kernel ggml_cuda_get_best_fattn_kernel(const int device, const
+     }
+ 
+     // AMD WMMA is always faster than the tile kernel if the full tile width of 16 can be utilized.
+-    if ((amd_wmma_available(cc) && gqa_opt_applies && Q->ne[0] <= 128) && Q->ne[0] != 40 && Q->ne[0] != 72 && Q->ne[1] * gqa_ratio_eff > 8) {
++    // GGML_HIP_FATTN_WMMA_D256=1 extends this to head size 256 on RDNA4 (opt-in until measured).
++    static const bool wmma_d256 = [] {
++        const char * env = getenv("GGML_HIP_FATTN_WMMA_D256");
++        return env != nullptr && atoi(env) != 0;
++    }();
++    const int wmma_max_d = wmma_d256 && GGML_CUDA_CC_IS_RDNA4(cc) ? 256 : 128;
++    if ((amd_wmma_available(cc) && gqa_opt_applies && Q->ne[0] <= wmma_max_d) && Q->ne[0] != 40 && Q->ne[0] != 72 && Q->ne[1] * gqa_ratio_eff > 8) {
+         return BEST_FATTN_KERNEL_MMA_F16;
+     }
+ 
